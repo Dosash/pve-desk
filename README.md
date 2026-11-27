@@ -4,7 +4,7 @@
 
 PVE Desk is an independent Windows x64 desktop client for Proxmox VE. You can monitor node load, manage virtual machines and create LXC containers from one window. The interface is available in English, Russian, German, Spanish and Simplified Chinese.
 
-[![Demo node overview with CPU and memory usage, storage and guests](docs/screenshots/overview.png)](docs/screenshots/README.md)
+[![Demo node overview with CPU and memory usage, storage and guests](docs/screenshots/en/overview.png)](docs/screenshots/README.md)
 
 [View all 24 screenshots](docs/screenshots/README.md). Server addresses, accounts, metrics and logs in the gallery are fictional.
 
@@ -21,45 +21,45 @@ PVE Desk is an independent Windows x64 desktop client for Proxmox VE. You can mo
 
 The overview shows node metrics, CPU and memory usage over the past hour, storage usage and the first five guests. The app polls the current view, open guest details and the log of a running task once per second. Each request waits for the previous one to finish. Live samples extend the chart between updates from the Proxmox archive. If the connection drops, the app retries and resumes its usual polling interval once the node is reachable.
 
-Open **VMs and containers** («VM и контейнеры») to see all guests. Search by name or ID, then open a guest to start it, shut it down gracefully or reboot it. After you confirm an action, its task log opens. **Open in Proxmox** («Открыть в Proxmox») opens the guest in your default browser.
+Open **VMs and containers** to see all guests. Search by name or ID, then open a guest to start it, shut it down gracefully or reboot it. After you confirm an action, its task log opens. **Open in Proxmox** opens the guest in your default browser.
 
 ### VMs and containers
 
-[![Virtual machines and containers with their IDs, status and memory usage](docs/screenshots/guests.png)](docs/screenshots/guests.png)
+[![Virtual machines and containers with their IDs, status and memory usage](docs/screenshots/en/guests.png)](docs/screenshots/en/guests.png)
 
 ### Storage
 
-[![Storage types, availability and space used](docs/screenshots/storage.png)](docs/screenshots/storage.png)
+[![Storage types, availability and space used](docs/screenshots/en/storage.png)](docs/screenshots/en/storage.png)
 
 ### Task log
 
-[![Node tasks with their start times, users and results](docs/screenshots/tasks.png)](docs/screenshots/tasks.png)
+[![Node tasks with their start times, users and results](docs/screenshots/en/tasks.png)](docs/screenshots/en/tasks.png)
 
 ## LXC container details
 
-In **VMs and containers**, choose **Containers** («Контейнеры») and open an LXC container. The **Overview** tab shows its resource usage and notes. Choose **Edit** («Редактировать») to update or clear the notes in Proxmox. The **Network** tab shows the network configuration and the current IP addresses of a running container.
+In **VMs and containers**, choose **Containers** and open an LXC container. The **Overview** tab shows its resource usage and notes. Choose **Edit** to update or clear the notes in Proxmox. The **Network** tab shows the network configuration and the current IP addresses of a running container.
 
-| Overview («Обзор») | Network («Сеть») |
+| Overview | Network |
 | --- | --- |
-| [![LXC overview with notes, resource usage and system details](docs/screenshots/lxc-overview.png)](docs/screenshots/lxc-overview.png) | [![LXC network interfaces, IP addresses and network settings](docs/screenshots/lxc-network.png)](docs/screenshots/lxc-network.png) |
+| [![LXC overview with notes, resource usage and system details](docs/screenshots/en/lxc-overview.png)](docs/screenshots/en/lxc-overview.png) | [![LXC network interfaces, IP addresses and network settings](docs/screenshots/en/lxc-network.png)](docs/screenshots/en/lxc-network.png) |
 
-**Configuration** («Конфигурация») lists the LXC settings and metrics your account can access. **Console** («Консоль») opens a terminal for a running container in a separate PVE Desk window using your current Proxmox session.
+**Configuration** lists the LXC settings and metrics your account can access. **Console** opens a terminal for a running container in a separate PVE Desk window using your current Proxmox session.
 
-To create a container, choose **Create container** («Создать контейнер»). Select an OS template and storage, then enter a hostname, allocate resources and configure networking. PVE Desk suggests an available ID and creates an unprivileged LXC container. Select **Start after creation** («Запустить после создания») to boot it immediately. The task log shows progress and the result. If the node has no OS templates, the form offers to download one from the Proxmox catalog.
+To create a container, choose **Create container**. Select an OS template and storage, then enter a hostname, allocate resources and configure networking. PVE Desk suggests an available ID and creates an unprivileged LXC container. Select **Start after creation** to boot it immediately. The task log shows progress and the result. If the node has no OS templates, the form offers to download one from the Proxmox catalog.
 
 ## Settings
 
 [![Settings with the interface language selector, saved servers and current session](docs/screenshots/en/settings.png)](docs/screenshots/en/settings.png)
 
-When you add a server with a self-signed certificate, PVE Desk displays its SHA-256 fingerprint. Compare it with the fingerprint on the node before confirming. The app saves a fingerprint for each address and checks it before sending credentials. After a certificate change, choose **Add server** («Добавить сервер») on the sign-in screen, enter the same address and verify the new fingerprint.
+When you add a server with a self-signed certificate, PVE Desk displays its SHA-256 fingerprint. Compare it with the fingerprint on the node before confirming. The app saves a fingerprint for each address and checks it before sending credentials. After a certificate change, choose **Add server** on the sign-in screen, enter the same address and verify the new fingerprint.
 
 PVE Desk uses your password to sign in. To restore the session, it stores an encrypted session ticket for the selected server in the app profile for your Windows account. Signing out at the bottom left removes the ticket and returns you to the sign-in screen. At the top of that screen you can select a saved server or add another.
 
-Use **Settings** («Настройки») to change the interface language, manage servers and choose what happens when you close the window.
+Use **Settings** to change the interface language, manage servers and choose what happens when you close the window.
 
-- Add a server by entering its address and choosing **Save** («Сохранить»). It will be available the next time you sign in. Your current session stays active.
-- Switch servers with **Connect** («Подключиться»). PVE Desk ends the current session and opens the sign-in form for the selected server.
-- Edit an address and verify its certificate, or remove a saved server from this computer. Editing or removing the server you are connected to takes you back to sign-in. If the old address is unreachable, choose **Settings** («Настройки») in the server list on the sign-in screen.
+- Add a server by entering its address and choosing **Save**. It will be available the next time you sign in. Your current session stays active.
+- Switch servers with **Connect**. PVE Desk ends the current session and opens the sign-in form for the selected server.
+- Edit an address and verify its certificate, or remove a saved server from this computer. Editing or removing the server you are connected to takes you back to sign-in. If the old address is unreachable, choose **Settings** in the server list on the sign-in screen.
 - Choose what happens when you close the window. By default, PVE Desk asks whether to minimize to the system tray or quit. Click the tray icon to restore the window or use its menu to quit.
 
 ## Build from source

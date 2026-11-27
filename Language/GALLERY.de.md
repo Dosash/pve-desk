@@ -14,47 +14,47 @@ Wählen Sie beim ersten Start der portablen Version die Sprache der Benutzerober
 
 | Ersten Server hinzufügen | Anmeldung bei einem gespeicherten Server |
 | --- | --- |
-| [![Eingabe der Serveradresse beim ersten Start](../docs/screenshots/first-run.png)](../docs/screenshots/first-run.png) | [![Anmeldeformular mit einem Demokonto](../docs/screenshots/login.png)](../docs/screenshots/login.png) |
+| [![Eingabe der Serveradresse beim ersten Start](../docs/screenshots/de/first-run.png)](../docs/screenshots/de/first-run.png) | [![Anmeldeformular mit einem Demokonto](../docs/screenshots/de/login.png)](../docs/screenshots/de/login.png) |
 
 ## Knotenübersicht
 
-[![Knotenübersicht mit CPU- und RAM-Auslastung der letzten Stunde, Datenspeichern und Gästen](../docs/screenshots/overview.png)](../docs/screenshots/overview.png)
+[![Knotenübersicht mit CPU- und RAM-Auslastung der letzten Stunde, Datenspeichern und Gästen](../docs/screenshots/de/overview.png)](../docs/screenshots/de/overview.png)
 
 ## VMs und Container
 
-[![Liste der virtuellen Maschinen und Container](../docs/screenshots/guests.png)](../docs/screenshots/guests.png)
+[![Liste der virtuellen Maschinen und Container](../docs/screenshots/de/guests.png)](../docs/screenshots/de/guests.png)
 
 | Nur virtuelle Maschinen | Nur Container |
 | --- | --- |
-| [![Nach virtuellen Maschinen gefilterte Gästeliste](../docs/screenshots/filter-qemu.png)](../docs/screenshots/filter-qemu.png) | [![Nach Containern gefilterte Gästeliste](../docs/screenshots/filter-lxc.png)](../docs/screenshots/filter-lxc.png) |
+| [![Nach virtuellen Maschinen gefilterte Gästeliste](../docs/screenshots/de/filter-qemu.png)](../docs/screenshots/de/filter-qemu.png) | [![Nach Containern gefilterte Gästeliste](../docs/screenshots/de/filter-lxc.png)](../docs/screenshots/de/filter-lxc.png) |
 | **VM-Details** | **Neustart bestätigen** |
-| [![Ressourcenauslastung und Laufzeit einer virtuellen Maschine](../docs/screenshots/vm-detail.png)](../docs/screenshots/vm-detail.png) | [![Bestätigungsdialog vor dem Neustart einer virtuellen Maschine](../docs/screenshots/vm-power.png)](../docs/screenshots/vm-power.png) |
+| [![Ressourcenauslastung und Laufzeit einer virtuellen Maschine](../docs/screenshots/de/vm-detail.png)](../docs/screenshots/de/vm-detail.png) | [![Bestätigungsdialog vor dem Neustart einer virtuellen Maschine](../docs/screenshots/de/vm-power.png)](../docs/screenshots/de/vm-power.png) |
 
 ### LXC-Containerdetails
 
 | Ressourcen und Systeminformationen | Netzwerkschnittstellen und Adressen |
 | --- | --- |
-| [![Containerübersicht mit Notizen und Ressourcenauslastung](../docs/screenshots/lxc-overview.png)](../docs/screenshots/lxc-overview.png) | [![Schnittstellen, IP-Adressen und Netzwerkeinstellungen des Containers](../docs/screenshots/lxc-network.png)](../docs/screenshots/lxc-network.png) |
+| [![Containerübersicht mit Notizen und Ressourcenauslastung](../docs/screenshots/de/lxc-overview.png)](../docs/screenshots/de/lxc-overview.png) | [![Schnittstellen, IP-Adressen und Netzwerkeinstellungen des Containers](../docs/screenshots/de/lxc-network.png)](../docs/screenshots/de/lxc-network.png) |
 | **LXC-Konfiguration** | **Proxmox-Messwerte** |
-| [![Konfigurationsparameter des Containers](../docs/screenshots/lxc-config.png)](../docs/screenshots/lxc-config.png) | [![Von Proxmox gemeldete Messwerte des Containers](../docs/screenshots/lxc-metrics.png)](../docs/screenshots/lxc-metrics.png) |
+| [![Konfigurationsparameter des Containers](../docs/screenshots/de/lxc-config.png)](../docs/screenshots/de/lxc-config.png) | [![Von Proxmox gemeldete Messwerte des Containers](../docs/screenshots/de/lxc-metrics.png)](../docs/screenshots/de/lxc-metrics.png) |
 | **Notizen bearbeiten** | **Webkonsole mit Beispielausgabe** |
-| [![Editor für Containernotizen](../docs/screenshots/lxc-note.png)](../docs/screenshots/lxc-note.png) | [![Simulierte Ausgabe im Containerterminal](../docs/screenshots/lxc-terminal.png)](../docs/screenshots/lxc-terminal.png) |
+| [![Editor für Containernotizen](../docs/screenshots/de/lxc-note.png)](../docs/screenshots/de/lxc-note.png) | [![Simulierte Ausgabe im Containerterminal](../docs/screenshots/de/lxc-terminal.png)](../docs/screenshots/de/lxc-terminal.png) |
 
 ### Container erstellen
 
 | Einstellungen für den neuen Container | Betriebssystemvorlage herunterladen |
 | --- | --- |
-| [![Formular zum Erstellen eines Containers aus einer Vorlage](../docs/screenshots/lxc-create.png)](../docs/screenshots/lxc-create.png) | [![Katalog der Betriebssystemvorlagen](../docs/screenshots/lxc-templates.png)](../docs/screenshots/lxc-templates.png) |
+| [![Formular zum Erstellen eines Containers aus einer Vorlage](../docs/screenshots/de/lxc-create.png)](../docs/screenshots/de/lxc-create.png) | [![Katalog der Betriebssystemvorlagen](../docs/screenshots/de/lxc-templates.png)](../docs/screenshots/de/lxc-templates.png) |
 
 ## Datenspeicher
 
-[![Speichertypen, Verfügbarkeit und belegter Speicherplatz](../docs/screenshots/storage.png)](../docs/screenshots/storage.png)
+[![Speichertypen, Verfügbarkeit und belegter Speicherplatz](../docs/screenshots/de/storage.png)](../docs/screenshots/de/storage.png)
 
 ## Aufgabenprotokoll
 
 | Aufgaben auf dem Knoten | Protokoll der ausgewählten Aufgabe |
 | --- | --- |
-| [![Aufgaben des Knotens mit Startzeit und Ergebnis](../docs/screenshots/tasks.png)](../docs/screenshots/tasks.png) | [![Protokollausgabe beim Start eines Containers](../docs/screenshots/task-detail.png)](../docs/screenshots/task-detail.png) |
+| [![Aufgaben des Knotens mit Startzeit und Ergebnis](../docs/screenshots/de/tasks.png)](../docs/screenshots/de/tasks.png) | [![Protokollausgabe beim Start eines Containers](../docs/screenshots/de/task-detail.png)](../docs/screenshots/de/task-detail.png) |
 
 ## Einstellungen
 
@@ -62,6 +62,6 @@ Wählen Sie beim ersten Start der portablen Version die Sprache der Benutzerober
 
 | Server hinzufügen | Serveradresse ändern |
 | --- | --- |
-| [![Adressfeld für einen neuen Server](../docs/screenshots/connection-add.png)](../docs/screenshots/connection-add.png) | [![Ändern der Adresse eines gespeicherten Servers](../docs/screenshots/connection-edit.png)](../docs/screenshots/connection-edit.png) |
+| [![Adressfeld für einen neuen Server](../docs/screenshots/de/connection-add.png)](../docs/screenshots/de/connection-add.png) | [![Ändern der Adresse eines gespeicherten Servers](../docs/screenshots/de/connection-edit.png)](../docs/screenshots/de/connection-edit.png) |
 
-[![Verwaltung gespeicherter Server vor der Anmeldung](../docs/screenshots/server-manager.png)](../docs/screenshots/server-manager.png)
+[![Verwaltung gespeicherter Server vor der Anmeldung](../docs/screenshots/de/server-manager.png)](../docs/screenshots/de/server-manager.png)
