@@ -66,6 +66,8 @@ Use **Settings** to change the interface language, manage servers and choose wha
 
 ## Build from source
 
+For a task-to-file map and development commands in Russian, see [AGENTS.md](AGENTS.md).
+
 On Windows, install Node.js 24 and npm. Run these commands from the project root.
 
 ```powershell

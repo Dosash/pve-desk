@@ -4,6 +4,8 @@ app/assets/generated/
 app/assets/desk.ico
 
 # Machine-specific settings, credentials and signing files
+/.local/
+/data/
 .env
 .env.*
 .npmrc
