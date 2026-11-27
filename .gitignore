@@ -1,0 +1,28 @@
+node_modules/
+dist/
+app/assets/generated/
+app/assets/desk.ico
+
+# Machine-specific settings, credentials and signing files
+.env
+.env.*
+.npmrc
+connections.json*
+session.bin*
+*.pem
+*.key
+*.pfx
+*.p12
+*.kdbx
+
+# Editor settings, logs and local build output
+.idea/
+.vscode/
+.codex/
+*.log
+*.exe
+*.blockmap
+*.asar
+Thumbs.db
+Desktop.ini
+.DS_Store

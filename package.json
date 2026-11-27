@@ -1,0 +1,75 @@
+{
+  "name": "pve-desk",
+  "productName": "PVE Desk",
+  "version": "1.0.9",
+  "description": "Настольный клиент для локального сервера Proxmox VE",
+  "author": "PVE Desk",
+  "license": "MIT",
+  "homepage": "https://github.com/Dosash/pve-desk",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Dosash/pve-desk.git"
+  },
+  "bugs": "https://github.com/Dosash/pve-desk/issues",
+  "private": true,
+  "main": "app/main.cjs",
+  "scripts": {
+    "assets": "node scripts/assets.cjs",
+    "start": "npm run assets && electron .",
+    "dist": "npm run assets && electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "@fontsource-variable/inter": "5.3.0",
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0",
+    "lucide-static": "1.82.0",
+    "morphdom": "2.7.8"
+  },
+  "build": {
+    "appId": "local.pvedesk.windows",
+    "productName": "PVE Desk",
+    "files": [
+      "app/main.cjs",
+      "app/preload.cjs",
+      "app/proxmox.cjs",
+      "app/preferences.cjs",
+      "app/create-container.cjs",
+      "app/console.cjs",
+      "app/ui/index.html",
+      "app/ui/style.css",
+      "app/ui/renderer.js",
+      "app/ui/connections.js",
+      "app/ui/container.js",
+      "app/ui/create-container.js",
+      "app/assets/desk.ico",
+      "app/assets/server-rack.webp",
+      "app/assets/generated/icons.js",
+      "app/assets/generated/morphdom.js",
+      "app/assets/generated/inter-latin-wght-normal.woff2",
+      "app/assets/generated/inter-cyrillic-wght-normal.woff2",
+      "app/assets/generated/Inter-LICENSE.txt",
+      "app/assets/generated/Lucide-LICENSE.txt",
+      "app/assets/generated/Morphdom-LICENSE.txt",
+      "LICENSE",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "icon": "app/assets/desk.ico",
+      "signExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "installerLanguages": [
+        "ru_RU",
+        "en_US"
+      ]
+    },
+    "artifactName": "PVE-Desk-Setup-${version}-${arch}.${ext}"
+  }
+}
