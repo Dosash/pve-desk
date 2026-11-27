@@ -42,6 +42,7 @@ const icons = [
   'eye-off',
   'lock-keyhole',
   'circle-check',
+  'circle-arrow-up',
   'triangle-alert',
   'copy',
   'database',

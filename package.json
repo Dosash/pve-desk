@@ -1,7 +1,7 @@
 {
   "name": "pve-desk",
   "productName": "PVE Desk",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Настольный клиент для локального сервера Proxmox VE",
   "author": "PVE Desk",
   "license": "MIT",
@@ -19,6 +19,9 @@
     "start": "npm run assets && electron .",
     "dist": "npm run assets && electron-builder --win nsis zip --x64 --publish never"
   },
+  "dependencies": {
+    "semver": "7.8.6"
+  },
   "devDependencies": {
     "@fontsource-variable/inter": "5.3.0",
     "electron": "45.5.0",
@@ -34,6 +37,7 @@
       "app/preload.cjs",
       "app/proxmox.cjs",
       "app/backup-attempt.cjs",
+      "app/releases.cjs",
       "app/preferences.cjs",
       "app/language.cjs",
       "app/i18n/*",
@@ -47,6 +51,7 @@
       "app/ui/container.js",
       "app/ui/create-container.js",
       "app/assets/desk.ico",
+      "app/assets/github-mark.svg",
       "app/assets/server-rack.webp",
       "app/assets/generated/icons.js",
       "app/assets/generated/morphdom.js",

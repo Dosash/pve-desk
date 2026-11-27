@@ -222,6 +222,11 @@ input::placeholder { color: #707a75; }
 .account { border-top: 1px solid var(--line); margin-top: 12px; padding: 17px 3px 0; }
 .avatar { background: #e2e9e5; border-radius: 50%; }
 .account .iconbtn { margin-left: auto; flex: none; }
+.release-footer, .app-build, .release-update { display: flex; align-items: center; gap: 4px; }
+.release-footer { margin-top: 8px; font-size: 11px; color: var(--muted); }
+.app-build .iconbtn { width: 26px; height: 26px; }
+.release-update { min-height: 26px; border: 0; border-radius: 5px; padding: 3px 5px; background: #e2efeb; color: #186358; font-weight: 600; }
+.release-update:hover { background: #cde5de; }
 .workarea { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .toolbar { min-height: 64px; flex: none; padding: 0 clamp(16px, 2.4vw, 40px); border-bottom: 1px solid var(--line); background: #fbfcfa; }
 .toolbar, .crumb, .head-right, .refresh-group, .hero-name, .hero-meta, .hero-meta span, .period,
@@ -439,6 +444,11 @@ dialog:has(#ct-create) { width: min(650px, 94vw); }
   .nav { width: 40px; height: 40px; justify-content: center; padding: 0; margin: 4px 0; }
   .account { justify-content: center; padding: 9px 0 0; }
   .account .iconbtn { margin: 0; }
+  .release-footer, .app-build { flex-direction: column; justify-content: center; }
+  .release-footer { margin-inline: 0; }
+  .app-build { gap: 0; font-size: 10px; }
+  .release-update { justify-content: center; width: 28px; }
+  .release-update span { display: none; }
   .signin-main { padding-inline: clamp(22px, 3.8vw, 50px); }
 }
 @media (max-width: 730px) {

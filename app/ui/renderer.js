@@ -20,6 +20,7 @@ let refreshAgain = false;
 let retryMs = intervalMs;
 let liveSamples = [];
 let sampleNode;
+let availableVersion = null;
 
 // Retain controls, keyboard focus, text selections and scroll positions between samples.
 function setContent(element, html) {
@@ -224,12 +225,33 @@ function loginView(message = '', adding = !state.connection.origin) {
     </div></section>`;
   $(adding ? '#server-address' : '#username').focus();
 }
+function releaseFooter() {
+  const repoLabel = esc(tr('Open the GitHub repository'));
+  const releaseLabel = esc(tr('Open the PVE Desk {version} release', { version: availableVersion }));
+  return `<div class="app-build"><button type="button" class="iconbtn" data-act="repository" aria-label="${repoLabel}" title="${repoLabel}"><img src="../assets/github-mark.svg" width="16" height="16" alt=""></button>
+    <span>v${esc(state.connection.appVersion)}</span></div>${availableVersion ? `<button type="button" class="release-update" data-act="latest-release" aria-label="${releaseLabel}" title="${releaseLabel}">${icon('circle-arrow-up', 15)}<span>${tr('Update available')}</span></button>` : ''}`;
+}
+
+async function checkForUpdate() {
+  let delay = 6 * 60 * 60 * 1000;
+  try {
+    availableVersion = await call('checkForUpdate');
+    const footer = $('.release-footer');
+    if (footer) setContent(footer, releaseFooter());
+  } catch {
+    // Keep the last known result while GitHub is unreachable.
+    delay = 15 * 60 * 1000;
+  }
+  setTimeout(checkForUpdate, delay);
+}
+
 function shell() {
   const nav = (key) =>
     `<button class="nav ${state.page === key ? 'selected' : ''}" data-nav="${key}" title="${tr(pages[key][0])}" aria-label="${tr(pages[key][0])}" ${state.page === key ? 'aria-current="page"' : ''}>${icon(pages[key][1], 19)}<span>${tr(pages[key][0])}</span></button>`;
   root.innerHTML = `<div class="workspace"><aside class="sidebar">${brand()}<div class="context"><span class="context-mark">${icon('server', 19)}</span><div><strong>${tr('Local server')}</strong><small>${esc(new URL(state.connection.origin).hostname)}</small></div></div>
     <nav aria-label="${tr('Navigation')}">${['overview', 'guests', 'storage', 'tasks'].map(nav).join('')}</nav><div class="side-bottom">${nav('settings')}
-    <div class="account"><div class="avatar">${icon('user-round', 18)}</div><div><strong>${esc(state.username)}</strong><small>${tr('Account')}</small></div><button class="iconbtn" data-act="logout" aria-label="${tr('Sign out')}" title="${tr('Sign out')}">${icon('log-out', 16)}</button></div></div></aside>
+    <div class="account"><div class="avatar">${icon('user-round', 18)}</div><div><strong>${esc(state.username)}</strong><small>${tr('Account')}</small></div><button class="iconbtn" data-act="logout" aria-label="${tr('Sign out')}" title="${tr('Sign out')}">${icon('log-out', 16)}</button></div>
+    <div class="release-footer">${releaseFooter()}</div></div></aside>
     <div class="workarea"><header class="toolbar"><div class="crumb">${icon('server', 16)}<span>Proxmox VE</span>${icon('chevron-right', 13)}<b id="crumb"></b></div><div class="head-right"><span id="connection-state"></span><span class="divider"></span>${btn('web', tr('Web interface'), 'external-link', 'plain')}</div></header>
     <div id="scroll"><div class="content"><div id="heading"></div><div id="alert"></div><div id="page"></div></div></div></div></div>`;
   paint();
@@ -727,6 +749,8 @@ document.addEventListener('click', async (e) => {
       return;
     }
     const { act, id, cmd } = el.dataset;
+    if (act === 'repository') return await call('openRepository');
+    if (act === 'latest-release') return await call('openLatestRelease');
     if (act === 'settings') return signedOutConnections();
     if (act === 'connect-server') return await connectToSavedServer(el.dataset.origin);
     if (act === 'add-server' || act === 'edit-server') return showSavedServerForm(el.dataset.origin);
@@ -797,6 +821,7 @@ async function startSession() {
 async function init() {
   const locale = await call('getLanguage');
   applyLanguage(locale);
+  void checkForUpdate();
   if (locale.choose) firstRunLanguage();
   else await startSession();
   window.addEventListener('online', () => refresh());

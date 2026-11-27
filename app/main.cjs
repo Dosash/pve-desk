@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, safeStorage, shell, dialog, Menu, Tray } = require('electron');
+const { app, BrowserWindow, ipcMain, net, safeStorage, shell, dialog, Menu, Tray } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const { readFileSync, mkdirSync } = require('node:fs');
@@ -7,6 +7,7 @@ const { tr } = language;
 const { pathToFileURL } = require('node:url');
 const api = require('./proxmox.cjs');
 const { latestBackupAttempt } = require('./backup-attempt.cjs');
+const { availableUpdate, repositoryURL, latestReleaseURL } = require('./releases.cjs');
 const { createOptions, createParams, downloadTemplate } = require('./create-container.cjs');
 const { openConsole, closeConsoles, updateConsoleTicket } = require('./console.cjs');
 
@@ -150,6 +151,7 @@ function selectedNode(node) {
 
 function connection() {
   return {
+    appVersion: app.getVersion(),
     origin: preferences.server?.origin,
     fingerprint: preferences.server?.fingerprint,
     servers: preferences.current.servers.map((s) => s.origin),
@@ -161,6 +163,9 @@ function requireSignedOut() {
   if (session) throw new Error(tr('Sign out of the current account first.'));
 }
 handle('connection', connection);
+handle('checkForUpdate', () => availableUpdate(app.getVersion(), (url, options) => net.fetch(url, options)));
+handle('openRepository', () => shell.openExternal(repositoryURL));
+handle('openLatestRelease', () => shell.openExternal(latestReleaseURL));
 handle('getLanguage', () => ({ ...currentLanguage, choose: portable && !preferences.current.language }));
 handle('setLanguage', (code) => {
   if (!language.supported(code)) throw new Error(tr('Choose a language.'));
