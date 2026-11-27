@@ -59,50 +59,50 @@ function recordSample(d) {
   });
 }
 const pages = {
-  overview: ['Обзор узла', 'layout-dashboard'],
-  guests: ['VM и контейнеры', 'layers'],
-  storage: ['Хранилища', 'hard-drive'],
-  tasks: ['Журнал задач', 'list-checks'],
-  settings: ['Подключения', 'settings-2'],
+  overview: ['Node overview', 'layout-dashboard'],
+  guests: ['VMs and containers', 'layers'],
+  storage: ['Storage', 'hard-drive'],
+  tasks: ['Task log', 'list-checks'],
+  settings: ['Settings', 'settings-2'],
 };
 const statuses = {
-  running: 'Запущен',
-  stopped: 'Остановлен',
-  paused: 'Приостановлен',
-  online: 'В сети',
-  offline: 'Не в сети',
-  available: 'Доступно',
-  unknown: 'Неизвестно',
-  suspended: 'Приостановлен',
+  running: 'Running',
+  stopped: 'Stopped',
+  paused: 'Paused',
+  online: 'Online',
+  offline: 'Offline',
+  available: 'Available',
+  unknown: 'Unknown',
+  suspended: 'Paused',
 };
 const actions = {
-  start: ['Запустить', 'play'],
-  shutdown: ['Выключить', 'power'],
-  reboot: ['Перезагрузить', 'rotate-cw'],
+  start: ['Start', 'play'],
+  shutdown: ['Shut down', 'power'],
+  reboot: ['Reboot', 'rotate-cw'],
 };
 const taskNames = {
-  vzstart: 'Запуск контейнера',
-  vzstop: 'Остановка контейнера',
-  vzshutdown: 'Выключение контейнера',
-  vzreboot: 'Перезагрузка контейнера',
-  qmstart: 'Запуск VM',
-  qmshutdown: 'Выключение VM',
-  qmstop: 'Остановка VM',
-  qmreboot: 'Перезагрузка VM',
-  vzdump: 'Резервное копирование',
-  aptupdate: 'Обновление списка пакетов',
-  vncshell: 'Консоль узла',
-  vncproxy: 'Консоль VM',
-  vzcreate: 'Создание контейнера',
-  vzclone: 'Клонирование контейнера',
-  vzmigrate: 'Миграция контейнера',
-  vzmount: 'Монтирование контейнера',
-  startall: 'Запуск гостей',
-  stopall: 'Выключение гостей',
-  spiceproxy: 'Консоль SPICE',
-  termproxy: 'Терминал',
-  download: 'Загрузка файла',
-  imgcopy: 'Копирование образа',
+  vzstart: 'Start container',
+  vzstop: 'Stop container',
+  vzshutdown: 'Shut down container',
+  vzreboot: 'Reboot container',
+  qmstart: 'Start VM',
+  qmshutdown: 'Shut down VM',
+  qmstop: 'Stop VM',
+  qmreboot: 'Reboot VM',
+  vzdump: 'Backup',
+  aptupdate: 'Update package list',
+  vncshell: 'Node console',
+  vncproxy: 'VM console',
+  vzcreate: 'Create LXC container',
+  vzclone: 'Clone container',
+  vzmigrate: 'Migrate container',
+  vzmount: 'Mount container',
+  startall: 'Start guests',
+  stopall: 'Shut down guests',
+  spiceproxy: 'SPICE console',
+  termproxy: 'Terminal',
+  download: 'Download file',
+  imgcopy: 'Copy image',
 };
 const esc = (value) =>
   String(value ?? '').replace(
@@ -113,12 +113,12 @@ const icon = (name, size = 18) =>
   `<svg class="icon" width="${size}" height="${size}" aria-hidden="true"><use href="#icon-${name}"></use></svg>`;
 const finite = (n) => n !== null && n !== undefined && Number.isFinite(Number(n));
 const num = (n, digits = 1) =>
-  finite(n) ? Number(n).toLocaleString('ru-RU', { maximumFractionDigits: digits }) : '—';
+  finite(n) ? Number(n).toLocaleString(i18n.language, { maximumFractionDigits: digits }) : '—';
 const pct = (n, total = 1) => (finite(n) && Number(total) > 0 ? (Number(n) / Number(total)) * 100 : null);
 const fmtPct = (n) => (finite(n) ? num(n) + ' %' : '—');
 const bytes = (n) => {
   if (!finite(n)) return '—';
-  const units = ['Б', 'КиБ', 'МиБ', 'ГиБ', 'ТиБ', 'ПиБ'];
+  const units = [tr('B'), tr('KiB'), tr('MiB'), tr('GiB'), tr('TiB'), tr('PiB')];
   const index = n > 0 ? Math.min(units.length - 1, Math.floor(Math.log(n) / Math.log(1024))) : 0;
   return `${num(n / 1024 ** index)} ${units[index]}`;
 };
@@ -126,17 +126,17 @@ const uptime = (n) =>
   !finite(n)
     ? '—'
     : n >= 86400
-      ? `${Math.floor(n / 86400)} д ${Math.floor(n / 3600) % 24} ч`
+      ? tr('{days} d {hours} h', { days: Math.floor(n / 86400), hours: Math.floor(n / 3600) % 24 })
       : n >= 3600
-        ? `${Math.floor(n / 3600)} ч ${Math.floor(n / 60) % 60} мин`
-        : `${Math.floor(n / 60)} мин`;
+        ? tr('{hours} h {minutes} min', { hours: Math.floor(n / 3600), minutes: Math.floor(n / 60) % 60 })
+        : tr('{minutes} min', { minutes: Math.floor(n / 60) });
 const timeOf = (ms, seconds = false) =>
-  new Date(ms).toLocaleTimeString('ru-RU', {
+  new Date(ms).toLocaleTimeString(i18n.language, {
     hour: '2-digit',
     minute: '2-digit',
     ...(seconds ? { second: '2-digit' } : {}),
   });
-const dateOf = (ms) => new Date(ms).toLocaleDateString('ru-RU', { day: '2-digit', month: 'short' });
+const dateOf = (ms) => new Date(ms).toLocaleDateString(i18n.language, { day: '2-digit', month: 'short' });
 const guests = () =>
   (state.data?.resources || [])
     .filter((g) => ['qemu', 'lxc'].includes(g.type))
@@ -149,7 +149,7 @@ const guestName = (g) => g.name || `${g.type === 'lxc' ? 'CT' : 'VM'} ${g.vmid}`
 const guestType = (g) => (g.type === 'lxc' ? 'LXC' : 'QEMU');
 const brand = () => `<div class="brand"><span class="brand-mark"></span><span>PVE <b>Desk</b></span></div>`;
 const pill = (status) =>
-  `<span class="pill ${['running', 'online', 'available'].includes(status) ? 'green' : ''}"><i></i>${esc(statuses[status] || status || '—')}</span>`;
+  `<span class="pill ${['running', 'online', 'available'].includes(status) ? 'green' : ''}"><i></i>${esc((Object.hasOwn(statuses, status) ? tr(statuses[status]) : status) || '—')}</span>`;
 const btn = (action, label, ico, cls = '', extra = '') =>
   `<button type="button" class="btn ${cls}" data-act="${action}" ${extra}>${ico ? icon(ico, 16) : ''}${esc(label)}</button>`;
 const empty = (msg) => `<div class="empty">${esc(msg)}</div>`;
@@ -173,7 +173,7 @@ async function call(method, ...args) {
   const result = await window.desk[method](...args);
   if (result.ok) return result.value;
   if (result.auth && gen === generation) {
-    signedOut('Сеанс завершён. Войдите снова.');
+    signedOut(tr('Your session has ended. Sign in again.'));
   }
   throw new Error(result.message);
 }
@@ -189,83 +189,83 @@ function signedOut(message = '') {
 }
 function loginView(message = '', adding = !state.connection.origin) {
   const { origin, servers } = state.connection;
-  const serverPicker = servers.length ? `<label class="server-picker"><span>Сервер Proxmox</span>
+  const serverPicker = servers.length ? `<label class="server-picker"><span>${tr('Proxmox server')}</span>
     <select id="server-select">${servers.map((url) =>
       `<option value="${esc(url)}" ${!adding && url === origin ? 'selected' : ''}>${esc(new URL(url).host)}</option>`).join('')}
-      <option value="add" ${adding ? 'selected' : ''}>＋ Добавить сервер…</option>
-      <option value="manage">Управление серверами…</option>
-    </select></label>` : '';
-  const serverFields = `<h2 id="signin-title">Добавить сервер</h2>
-    <p class="form-intro">Укажите адрес вашего сервера Proxmox VE.</p>
-    <label for="server-address">Адрес сервера</label>
+      <option value="add" ${adding ? 'selected' : ''}>${tr('＋ Add server…')}</option>
+      <option value="manage">${tr('Settings')}</option>
+    </select></label>` : btn('settings', tr('Settings'), 'settings-2');
+  const serverFields = `<h2 id="signin-title">${tr('Add server')}</h2>
+    <p class="form-intro">${tr('Enter the address of your Proxmox VE server.')}</p>
+    <label for="server-address">${tr('Server address')}</label>
     <div class="input-wrap">${icon('server', 17)}<input id="server-address" name="address" placeholder="pve.example.org:8006" autocapitalize="none" spellcheck="false" required></div>
-    <p class="field-hint">Для имени или IP-адреса без порта используется 8006. Можно вставить полный HTTPS-адрес.</p>`;
-  const credentials = `<h2 id="signin-title">Вход в Proxmox</h2>
-    <p class="form-intro">Используйте учётную запись выбранного сервера.</p>
-    <label for="username">Пользователь</label>
+    <p class="field-hint">${tr('Hostnames and IP addresses use port 8006 by default. You can also enter a full HTTPS URL.')}</p>`;
+  const credentials = `<h2 id="signin-title">${tr('Sign in to Proxmox')}</h2>
+    <p class="form-intro">${tr('Use an account on the selected server.')}</p>
+    <label for="username">${tr('User')}</label>
     <div class="input-wrap">${icon('user-round', 17)}<input id="username" name="username" autocomplete="username" placeholder="root@pam" autocapitalize="none" spellcheck="false" required></div>
-    <label for="password">Пароль</label>
-    <div class="input-wrap">${icon('lock-keyhole', 17)}<input id="password" name="password" type="password" autocomplete="current-password" placeholder="Введите пароль" required><button type="button" class="iconbtn" data-act="show-password" title="Показать пароль" aria-label="Показать пароль">${icon('eye', 17)}</button></div>`;
+    <label for="password">${tr('Password')}</label>
+    <div class="input-wrap">${icon('lock-keyhole', 17)}<input id="password" name="password" type="password" autocomplete="current-password" placeholder="${tr('Enter password')}" required><button type="button" class="iconbtn" data-act="show-password" title="${tr('Show password')}" aria-label="${tr('Show password')}">${icon('eye', 17)}</button></div>`;
   root.innerHTML = `<section class="signin">
-    <header class="signin-header">${brand()}${serverPicker}${!adding ? btn('web', 'Веб-интерфейс Proxmox', 'external-link', 'web-link') : ''}</header>
+    <header class="signin-header">${brand()}${serverPicker}${!adding ? btn('web', tr('Proxmox web interface'), 'external-link', 'web-link') : ''}</header>
     <div class="signin-layout">
       <section class="signin-art">
-        <div class="cover-heading"><div class="platform"><i aria-hidden="true"></i>Proxmox Virtual Environment</div><h1>Локальный <br>сервер</h1></div>
+        <div class="cover-heading"><div class="platform"><i aria-hidden="true"></i>Proxmox Virtual Environment</div><h1>${tr('Local server')}</h1></div>
         ${hardware()}
-        ${!adding ? `<div class="node-address"><span class="address-icon">${icon('network', 21)}</span><div><small>Адрес сервера</small><span class="endpoint">${esc(origin)}</span></div></div>` : ''}
+        ${!adding ? `<div class="node-address"><span class="address-icon">${icon('network', 21)}</span><div><small>${tr('Server address')}</small><span class="endpoint">${esc(origin)}</span></div></div>` : ''}
       </section>
       <div class="signin-main"><form id="${adding ? 'server-form' : 'login-form'}" aria-labelledby="signin-title">
         ${adding ? serverFields : credentials}
         <div id="login-error" role="alert">${esc(message)}</div>
-        <button class="btn primary signin-submit" type="submit"><span>${adding ? 'Продолжить' : 'Войти'}</span>${icon('arrow-right', 19)}</button>
-        ${adding && origin ? btn('cancel-add', 'Отмена', '', 'plain cancel-add') : ''}
-        ${adding ? '' : `<div class="trust">${icon('shield-check', 20)}<div><strong>Проверка сертификата</strong><p>Перед входом клиент сверяет отпечаток SHA-256.</p></div></div>`}
+        <button class="btn primary signin-submit" type="submit"><span>${adding ? tr('Continue') : tr('Sign in')}</span>${icon('arrow-right', 19)}</button>
+        ${adding && origin ? btn('cancel-add', tr('Cancel'), '', 'plain cancel-add') : ''}
+        ${adding ? '' : `<div class="trust">${icon('shield-check', 20)}<div><strong>${tr('Certificate verification')}</strong><p>${tr('The client checks the SHA-256 fingerprint before signing in.')}</p></div></div>`}
       </form></div>
     </div></section>`;
   $(adding ? '#server-address' : '#username').focus();
 }
 function shell() {
   const nav = (key) =>
-    `<button class="nav ${state.page === key ? 'selected' : ''}" data-nav="${key}" title="${pages[key][0]}" aria-label="${pages[key][0]}" ${state.page === key ? 'aria-current="page"' : ''}>${icon(pages[key][1], 19)}<span>${pages[key][0]}</span></button>`;
-  root.innerHTML = `<div class="workspace"><aside class="sidebar">${brand()}<div class="context"><span class="context-mark">${icon('server', 19)}</span><div><strong>Локальный сервер</strong><small>${esc(new URL(state.connection.origin).hostname)}</small></div></div>
-    <nav aria-label="Разделы приложения">${['overview', 'guests', 'storage', 'tasks'].map(nav).join('')}</nav><div class="side-bottom">${nav('settings')}
-    <div class="account"><div class="avatar">${icon('user-round', 18)}</div><div><strong>${esc(state.username)}</strong><small>Учётная запись</small></div><button class="iconbtn" data-act="logout" aria-label="Выйти" title="Выйти">${icon('log-out', 16)}</button></div></div></aside>
-    <div class="workarea"><header class="toolbar"><div class="crumb">${icon('server', 16)}<span>Proxmox VE</span>${icon('chevron-right', 13)}<b id="crumb"></b></div><div class="head-right"><span id="connection-state"></span><span class="divider"></span>${btn('web', 'Веб-интерфейс', 'external-link', 'plain')}</div></header>
+    `<button class="nav ${state.page === key ? 'selected' : ''}" data-nav="${key}" title="${tr(pages[key][0])}" aria-label="${tr(pages[key][0])}" ${state.page === key ? 'aria-current="page"' : ''}>${icon(pages[key][1], 19)}<span>${tr(pages[key][0])}</span></button>`;
+  root.innerHTML = `<div class="workspace"><aside class="sidebar">${brand()}<div class="context"><span class="context-mark">${icon('server', 19)}</span><div><strong>${tr('Local server')}</strong><small>${esc(new URL(state.connection.origin).hostname)}</small></div></div>
+    <nav aria-label="${tr('Navigation')}">${['overview', 'guests', 'storage', 'tasks'].map(nav).join('')}</nav><div class="side-bottom">${nav('settings')}
+    <div class="account"><div class="avatar">${icon('user-round', 18)}</div><div><strong>${esc(state.username)}</strong><small>${tr('Account')}</small></div><button class="iconbtn" data-act="logout" aria-label="${tr('Sign out')}" title="${tr('Sign out')}">${icon('log-out', 16)}</button></div></div></aside>
+    <div class="workarea"><header class="toolbar"><div class="crumb">${icon('server', 16)}<span>Proxmox VE</span>${icon('chevron-right', 13)}<b id="crumb"></b></div><div class="head-right"><span id="connection-state"></span><span class="divider"></span>${btn('web', tr('Web interface'), 'external-link', 'plain')}</div></header>
     <div id="scroll"><div class="content"><div id="heading"></div><div id="alert"></div><div id="page"></div></div></div></div></div>`;
   paint();
 }
 function paint() {
   if (!$('#page')) return;
-  $('#crumb').textContent = pages[state.page][0];
+  $('#crumb').textContent = tr(pages[state.page][0]);
   const data = state.data;
   setContent(
     $('#connection-state'),
-    `<span class="connection-dot ${state.offline ? 'bad' : !data ? 'waiting' : ''}"></span>${state.offline ? 'Нет связи' : data ? 'Подключено' : 'Подключение'}`,
+    `<span class="connection-dot ${state.offline ? 'bad' : !data ? 'waiting' : ''}"></span>${state.offline ? tr('Disconnected') : data ? tr('Connected') : tr('Connecting')}`,
   );
   setContent(
     $('#heading'),
-    `<div><h1>${pages[state.page][0]}</h1><div class="subtitle">${
+    `<div><h1>${tr(pages[state.page][0])}</h1><div class="subtitle">${
       {
-        overview: 'Состояние и производительность сервера',
-        guests: 'Виртуальные машины и контейнеры узла',
-        storage: 'Доступность и заполнение хранилищ',
-        tasks: 'Последние операции на узле',
-        settings: 'Сохранённые серверы и текущий сеанс',
+        overview: tr('Server health and performance'),
+        guests: tr('Virtual machines and containers on this node'),
+        storage: tr('Storage availability and usage'),
+        tasks: tr('Recent operations on this node'),
+        settings: tr('Preferences, saved servers and current session'),
       }[state.page]
-    }</div></div><div class="refresh-group">${data ? `<span class="updated">Обновлено в ${timeOf(data.updated, true)}</span>` : ''}${btn('refresh', 'Обновить', 'refresh-cw')}</div>`,
+    }</div></div><div class="refresh-group">${data ? `<span class="updated">${tr('Updated at {time}', { time: timeOf(data.updated, true) })}</span>` : ''}${btn('refresh', tr('Refresh'), 'refresh-cw')}</div>`,
   );
   const missing = {
-    status: 'состояние узла',
-    history: 'история нагрузки',
-    lxc: 'контейнеры',
-    qemu: 'виртуальные машины',
-    storage: 'хранилища',
-    tasks: 'журнал задач',
+    status: tr('node status'),
+    history: tr('usage history'),
+    lxc: tr('containers'),
+    qemu: tr('virtual machines'),
+    storage: tr('storage'),
+    tasks: tr('task log'),
   };
   const warning = state.offline
-    ? state.offline + (data ? ' Показаны последние полученные данные.' : '')
+    ? state.offline + (data ? ' ' + tr('Showing the last available data.') : '')
     : data?.page === state.page && data.unavailable.length
-      ? 'Не удалось обновить: ' + data.unavailable.map((key) => missing[key]).join(', ') + '.'
+      ? tr('Could not refresh: {items}.', { items: data.unavailable.map((key) => missing[key]).join(', ') })
       : '';
   setContent(
     $('#alert'),
@@ -284,7 +284,7 @@ function paint() {
   setContent(
     $('#page'),
     loading
-      ? empty(state.offline ? 'Данные сервера недоступны.' : 'Получаем данные узла…')
+      ? empty(state.offline ? tr('Server data is unavailable.') : tr('Loading node data…'))
       : views[state.page](),
   );
 }
@@ -294,7 +294,7 @@ function hero() {
     s = d.status || {};
   return `<div class="hero"><div class="hero-body"><div class="platform"><i aria-hidden="true"></i>Proxmox Virtual Environment</div>
     <div class="hero-name"><h2>${esc(n.node)}</h2>${pill(n.status)}</div>
-    <div class="hero-meta"><span>${icon('network', 15)} ${esc(new URL(state.connection.origin).hostname)}</span><span>${icon('layers', 15)} PVE ${esc(d.version.version)}</span><span>${icon('clock-3', 15)} Аптайм ${uptime(s.uptime ?? n.uptime)}</span></div></div>${hardware()}</div>`;
+    <div class="hero-meta"><span>${icon('network', 15)} ${esc(new URL(state.connection.origin).hostname)}</span><span>${icon('layers', 15)} PVE ${esc(d.version.version)}</span><span>${icon('clock-3', 15)} ${tr('Uptime')} ${uptime(s.uptime ?? n.uptime)}</span></div></div>${hardware()}</div>`;
 }
 function metric(title, ico, value, detail) {
   return `<div class="metric"><div class="metric-head">${icon(ico, 16)}<span>${esc(title)}</span></div><div class="metric-number">${esc(value)}</div><div class="muted metric-detail">${esc(detail)}</div></div>`;
@@ -309,7 +309,7 @@ function chart() {
     .sort((a, b) => a.time - b.time);
   const data = archived.concat(liveSamples);
   const labels = `<div class="legend"><span><i class="cpu-dot"></i>CPU</span><span><i class="ram-dot"></i>RAM</span></div>`;
-  let graph = empty('История измерений недоступна.');
+  let graph = empty(tr('Usage history is unavailable.'));
   if (data.length > 1 && data.some((r) => finite(r.cpu) || finite(r.memused))) {
     const xx = (r) => ((r.time - start) / Math.max(1, end - start)) * 600;
     const yy = (v) => 105 - Math.max(0, Math.min(100, v));
@@ -327,14 +327,14 @@ function chart() {
       }
       return `<path class="series-${key}" d="${parts.join(' ')}" fill="none" vector-effect="non-scaling-stroke" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
     }
-    graph = `<div class="chart-frame"><div class="y-axis"><span>100%</span><span>50%</span><span>0%</span></div><div class="plot"><svg viewBox="0 0 600 110" preserveAspectRatio="none" role="img" aria-label="Использование CPU и RAM в процентах за последний час">${[5, 30, 55, 80, 105].map((y) => `<line x1="0" x2="600" y1="${y}" y2="${y}" vector-effect="non-scaling-stroke" class="chart-grid"/>`).join('')}${pathFor('ram')}${pathFor('cpu')}</svg>
+    graph = `<div class="chart-frame"><div class="y-axis"><span>100%</span><span>50%</span><span>0%</span></div><div class="plot"><svg viewBox="0 0 600 110" preserveAspectRatio="none" role="img" aria-label="${tr('CPU and RAM usage in percent over the last hour')}">${[5, 30, 55, 80, 105].map((y) => `<line x1="0" x2="600" y1="${y}" y2="${y}" vector-effect="non-scaling-stroke" class="chart-grid"/>`).join('')}${pathFor('ram')}${pathFor('cpu')}</svg>
     <div class="x-axis">${[0, 0.25, 0.5, 0.75, 1].map((p) => `<span>${timeOf((start + p * (end - start)) * 1000)}</span>`).join('')}</div></div></div>`;
   }
-  return `<section class="card chart"><div class="card-head"><h2>Нагрузка узла</h2><span class="period">${icon('clock-3', 13)} Последний час</span></div>${labels}${graph}</section>`;
+  return `<section class="card chart"><div class="card-head"><h2>${tr('Node load')}</h2><span class="period">${icon('clock-3', 13)} ${tr('Last hour')}</span></div>${labels}${graph}</section>`;
 }
 function storageSummary() {
   const list = stores();
-  return `<section class="card storage-summary"><div class="card-head"><h2>Хранилища</h2><button class="iconbtn" data-nav="storage" title="Все хранилища" aria-label="Все хранилища">${icon('arrow-up-right', 17)}</button></div>
+  return `<section class="card storage-summary"><div class="card-head"><h2>${tr('Storage')}</h2><button class="iconbtn" data-nav="storage" title="${tr('All storage')}" aria-label="${tr('All storage')}">${icon('arrow-up-right', 17)}</button></div>
     ${
       list.length
         ? list
@@ -344,7 +344,7 @@ function storageSummary() {
                 `<div class="store-summary-row"><div><span>${icon('hard-drive', 14)} ${esc(s.storage)}</span><b>${fmtPct(pct(s.disk, s.maxdisk))}</b></div>${bar(pct(s.disk, s.maxdisk), 'blue')}</div>`,
             )
             .join('')
-        : empty('Хранилища отсутствуют.')
+        : empty(tr('No storage available.'))
     }</section>`;
 }
 function overview() {
@@ -357,18 +357,18 @@ function overview() {
     disk = s.rootfs || {};
   return (
     `<section class="node-panel">${hero()}<div class="metrics">
-    ${metric('Процессор', 'cpu', fmtPct(pct(s.cpu ?? n.cpu)), `${num(s.cpuinfo?.cpus ?? n.maxcpu)} логических CPU`)}
-    ${metric('Память', 'memory-stick', fmtPct(pct(memory.used ?? n.mem, memory.total ?? n.maxmem)), `${bytes(memory.used ?? n.mem)} из ${bytes(memory.total ?? n.maxmem)}`)}
-    ${metric('Корневой диск', 'hard-drive', fmtPct(pct(disk.used ?? n.disk, disk.total ?? n.maxdisk)), `${bytes(disk.used ?? n.disk)} из ${bytes(disk.total ?? n.maxdisk)}`)}
-    ${metric('Гости узла', 'layers', num(g.length), `В работе ${running} из ${g.length}`)}</div></section>
+    ${metric(tr('Processor'), 'cpu', fmtPct(pct(s.cpu ?? n.cpu)), tr('Logical CPUs: {count}', { count: num(s.cpuinfo?.cpus ?? n.maxcpu) }))}
+    ${metric(tr('Memory'), 'memory-stick', fmtPct(pct(memory.used ?? n.mem, memory.total ?? n.maxmem)), tr('{used} of {total}', { used: bytes(memory.used ?? n.mem), total: bytes(memory.total ?? n.maxmem) }))}
+    ${metric(tr('Root disk'), 'hard-drive', fmtPct(pct(disk.used ?? n.disk, disk.total ?? n.maxdisk)), tr('{used} of {total}', { used: bytes(disk.used ?? n.disk), total: bytes(disk.total ?? n.maxdisk) }))}
+    ${metric(tr('Node guests'), 'layers', num(g.length), tr('{running} of {total} running', { running, total: g.length }))}</div></section>
     <div class="charts">${chart()}${storageSummary()}</div>
-    <section class="card guest-card"><div class="card-head"><div class="title-count"><h2>VM и контейнеры</h2><span class="count">${g.length}</span></div><button class="linkbtn" data-nav="guests">Все ресурсы ${icon('chevron-right', 14)}</button></div>${guestRows(g.slice(0, 5))}</section>`
+    <section class="card guest-card"><div class="card-head"><div class="title-count"><h2>${tr('VMs and containers')}</h2><span class="count">${g.length}</span></div><button class="linkbtn" data-nav="guests">${tr('All resources')} ${icon('chevron-right', 14)}</button></div>${guestRows(g.slice(0, 5))}</section>`
   );
 }
 function guestRows(list) {
-  if (!list.length) return empty(guests().length ? 'Ничего не найдено. Измените запрос или фильтр.' : 'На узле пока нет виртуальных машин и контейнеров.');
-  return `<div class="table-scroll"><table><thead><tr><th>Имя ресурса</th><th>ID</th><th>Тип</th><th>Состояние</th><th>Память</th><th></th></tr></thead><tbody>
-    ${list.map((g) => `<tr data-guest="${esc(g.id)}"><td><button class="resource-name" data-guest="${esc(g.id)}"><span class="mini-tile ${g.type === 'lxc' ? 'blue' : 'violet'}">${icon(g.type === 'lxc' ? 'box' : 'monitor', 16)}</span>${esc(guestName(g))}</button></td><td class="mono">${g.vmid}</td><td><span class="tag">${g.template ? 'Шаблон · ' : ''}${guestType(g)}</span></td><td>${pill(g.status)}</td><td>${bytes(g.mem)}</td><td>${icon('chevron-right', 14)}</td></tr>`).join('')}</tbody></table></div>`;
+  if (!list.length) return empty(guests().length ? tr('No results. Try another search or filter.') : tr('This node has no virtual machines or containers yet.'));
+  return `<div class="table-scroll"><table><thead><tr><th>${tr('Resource name')}</th><th>ID</th><th>${tr('Type')}</th><th>${tr('Status')}</th><th>${tr('Memory')}</th><th></th></tr></thead><tbody>
+    ${list.map((g) => `<tr data-guest="${esc(g.id)}"><td><button class="resource-name" data-guest="${esc(g.id)}"><span class="mini-tile ${g.type === 'lxc' ? 'blue' : 'violet'}">${icon(g.type === 'lxc' ? 'box' : 'monitor', 16)}</span>${esc(guestName(g))}</button></td><td class="mono">${g.vmid}</td><td><span class="tag">${g.template ? tr('Template ·') + ' ' : ''}${guestType(g)}</span></td><td>${pill(g.status)}</td><td>${bytes(g.mem)}</td><td>${icon('chevron-right', 14)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function filteredGuests() {
   const term = state.query.trim().toLowerCase();
@@ -380,51 +380,51 @@ function filteredGuests() {
 }
 function guestPage() {
   const filters = [
-    ['all', 'Все'],
-    ['lxc', 'Контейнеры'],
+    ['all', tr('All')],
+    ['lxc', tr('Containers')],
     ['qemu', 'VM'],
   ];
-  const create = state.filter !== 'qemu' ? btn('new-container', 'Создать контейнер', 'box', 'primary',
+  const create = state.filter !== 'qemu' ? btn('new-container', tr('Create container'), 'box', 'primary',
     state.data?.node.status === 'online' && !state.offline ? '' : 'disabled') : '';
-  return `<section class="card guest-card"><div class="filters"><div class="segments" role="group" aria-label="Тип ресурса">${filters.map(([k, v]) => `<button class="${state.filter === k ? 'active' : ''}" aria-pressed="${state.filter === k}" data-filter="${k}">${v}</button>`).join('')}</div><div class="guest-tools"><label class="search">${icon('search', 16)}<input id="search" placeholder="Поиск по имени или ID" aria-label="Поиск по имени или ID" value="${esc(state.query)}"></label>${create}</div></div><div id="guest-results">${guestRows(filteredGuests())}</div></section>`;
+  return `<section class="card guest-card"><div class="filters"><div class="segments" role="group" aria-label="${tr('Resource type')}">${filters.map(([k, v]) => `<button class="${state.filter === k ? 'active' : ''}" aria-pressed="${state.filter === k}" data-filter="${k}">${v}</button>`).join('')}</div><div class="guest-tools"><label class="search">${icon('search', 16)}<input id="search" placeholder="${tr('Search by name or ID')}" aria-label="${tr('Search by name or ID')}" value="${esc(state.query)}"></label>${create}</div></div><div id="guest-results">${guestRows(filteredGuests())}</div></section>`;
 }
 function storagePage() {
   return `<div class="storage-grid">${
     stores()
       .map(
         (s) =>
-          `<section class="card store-card"><div class="store-top"><div class="tile blue">${icon('database', 20)}</div>${pill(s.status)}</div><h2>${esc(s.storage)}</h2><div class="muted">${esc(s.plugintype || s.type)} · ${esc(s.node)}</div><div class="storage-use"><span>Занято ${bytes(s.disk)}</span><b>${fmtPct(pct(s.disk, s.maxdisk))}</b></div>${bar(pct(s.disk, s.maxdisk), 'blue')}<p class="muted">Всего ${bytes(s.maxdisk)}</p></section>`,
+          `<section class="card store-card"><div class="store-top"><div class="tile blue">${icon('database', 20)}</div>${pill(s.status)}</div><h2>${esc(s.storage)}</h2><div class="muted">${esc(s.plugintype || s.type)} · ${esc(s.node)}</div><div class="storage-use"><span>${tr('Used: {size}', { size: bytes(s.disk) })}</span><b>${fmtPct(pct(s.disk, s.maxdisk))}</b></div>${bar(pct(s.disk, s.maxdisk), 'blue')}<p class="muted">${tr('Total: {size}', { size: bytes(s.maxdisk) })}</p></section>`,
       )
-      .join('') || empty('Хранилища отсутствуют.')
+      .join('') || empty(tr('No storage available.'))
   }</div>`;
 }
 function taskPage() {
   const list = state.data.tasks;
-  if (state.data.unavailable.includes('tasks')) return empty('Не удалось получить журнал задач.');
+  if (state.data.unavailable.includes('tasks')) return empty(tr('Could not load the task log.'));
   const rows = list.map((t) => `<tr data-task="${esc(t.upid)}">
-    <td><button data-task="${esc(t.upid)}" class="resource-name">${icon('terminal', 15)} ${esc(taskNames[t.type] || t.type)} ${esc(t.id || '')}</button></td>
-    <td>${dateOf(t.starttime * 1000)} в ${timeOf(t.starttime * 1000)}</td><td class="mono">${esc(t.user)}</td>
-    <td><span class="pill ${t.status === 'OK' ? 'green' : t.endtime ? 'error' : 'amber'}"><i></i>${t.status === 'OK' ? 'Успешно' : t.endtime ? 'Ошибка' : 'В работе'}</span></td><td>${icon('chevron-right', 14)}</td></tr>`).join('');
-  return `<section class="card guest-card"><div class="card-head"><div class="title-count"><h2>Последние задачи</h2><span class="count">${list.length}</span></div></div>
-    ${list.length ? `<div class="table-scroll"><table><thead><tr><th>Операция</th><th>Начало</th><th>Пользователь</th><th>Результат</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : empty('Задач пока нет.')}</section>`;
+    <td><button data-task="${esc(t.upid)}" class="resource-name">${icon('terminal', 15)} ${esc((Object.hasOwn(taskNames, t.type) ? tr(taskNames[t.type]) : t.type))} ${esc(t.id || '')}</button></td>
+    <td>${tr('{date} at {time}', { date: dateOf(t.starttime * 1000), time: timeOf(t.starttime * 1000) })}</td><td class="mono">${esc(t.user)}</td>
+    <td><span class="pill ${t.status === 'OK' ? 'green' : t.endtime ? 'error' : 'amber'}"><i></i>${t.status === 'OK' ? tr('Successful') : t.endtime ? tr('Error') : tr('In progress')}</span></td><td>${icon('chevron-right', 14)}</td></tr>`).join('');
+  return `<section class="card guest-card"><div class="card-head"><div class="title-count"><h2>${tr('Recent tasks')}</h2><span class="count">${list.length}</span></div></div>
+    ${list.length ? `<div class="table-scroll"><table><thead><tr><th>${tr('Operation')}</th><th>${tr('Start time')}</th><th>${tr('User')}</th><th>${tr('Result')}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : empty(tr('No tasks yet.'))}</section>`;
 }
 function settingsPage() {
   const d = state.data;
-  return `${savedServersCard()}<section class="card settings-card"><div class="card-head"><h2>Параметры подключения</h2><div class="tile teal">${icon('shield-check', 19)}</div></div><dl>${[
-    ['Сервер', state.connection.origin],
-    ['Учётная запись', state.username],
-    ['Версия Proxmox VE', d?.version.version || '—'],
-    ['Отпечаток TLS-сертификата (SHA-256)', state.connection.fingerprint],
-    ['Обновление данных', 'Ежесекундно, пока приложение открыто'],
+  return `${languageSettings()}${savedServersCard()}<section class="card settings-card"><div class="card-head"><h2>${tr('Connection settings')}</h2><div class="tile teal">${icon('shield-check', 19)}</div></div><dl>${[
+    [tr('Server'), state.connection.origin],
+    [tr('Account'), state.username],
+    [tr('Proxmox VE version'), d?.version.version || '—'],
+    [tr('TLS certificate fingerprint (SHA-256)'), state.connection.fingerprint],
+    [tr('Data refresh'), tr('Every second while the app is open')],
   ]
     .map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`)
     .join('')}</dl>
-  ${d?.nodes.length > 1 ? `<label>Активный узел<select id="node-select">${d.nodes.map((n) => `<option ${n.node === d.node.node ? 'selected' : ''}>${esc(n.node)}</option>`).join('')}</select></label>` : ''}
-  <label class="close-setting">При нажатии на крестик<select id="close-action">
-    ${[['ask', 'Спрашивать каждый раз'], ['tray', 'Сворачивать в трей'], ['quit', 'Закрывать приложение']].map(([value, label]) =>
+  ${d?.nodes.length > 1 ? `<label>${tr('Active node')}<select id="node-select">${d.nodes.map((n) => `<option ${n.node === d.node.node ? 'selected' : ''}>${esc(n.node)}</option>`).join('')}</select></label>` : ''}
+  <label class="close-setting">${tr('When closing the window')}<select id="close-action">
+    ${[['ask', tr('Ask every time')], ['tray', tr('Minimize to the system tray')], ['quit', tr('Quit the application')]].map(([value, label]) =>
       `<option value="${value}" ${value === state.connection.closeAction ? 'selected' : ''}>${label}</option>`).join('')}
   </select></label>
-  <div class="card-foot">${btn('logout', 'Выйти из учётной записи', 'log-out')}</div></section>`;
+  <div class="card-foot">${btn('logout', tr('Sign out of account'), 'log-out')}</div></section>`;
 }
 async function refresh(selected) {
   if (!state.username) return;
@@ -475,7 +475,7 @@ function closeDialog() {
   dialog.replaceChildren();
 }
 const closeButton = () =>
-  `<button class="iconbtn" data-act="close" aria-label="Закрыть">${icon('x', 19)}</button>`;
+  `<button class="iconbtn" data-act="close" aria-label="${tr('Close')}">${icon('x', 19)}</button>`;
 function modal(html) {
   setContent(dialog, html);
   if (!dialog.open) dialog.showModal();
@@ -489,7 +489,7 @@ function stopDialogWatch() {
   selection++;
   clearTimeout(dialogTimer);
 }
-function watchDialog(head, read, loading = empty('Загружаем данные…')) {
+function watchDialog(head, read, loading = empty(tr('Loading data…'))) {
   stopDialogWatch();
   const token = selection;
   const current = () => token === selection && dialog.open;
@@ -532,15 +532,15 @@ function showGuest(id) {
     const g = guests().find((x) => x.id === id) || initial;
     const seconds = Number(s.uptime);
     const elapsed = finite(s.uptime)
-      ? `${Math.floor(seconds / 86400)} д ${[Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, Math.floor(seconds) % 60].map((n) => String(n).padStart(2, '0')).join(':')}`
+      ? tr('{days} d {time}', { days: Math.floor(seconds / 86400), time: [Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, Math.floor(seconds) % 60].map((n) => String(n).padStart(2, '0')).join(':') })
       : '—';
     modal(
       `${heading(g)}${pill(s.status)}${details([
-        ['Узел', g.node],
-        ['Процессор', `${num(s.cpus ?? g.maxcpu)} CPU · ${fmtPct(pct(s.cpu))}`],
-        ['Память', `${bytes(s.mem)} из ${bytes(s.maxmem)}`],
-        ['Время работы', elapsed],
-        ['Корневой диск', bytes(s.maxdisk ?? g.maxdisk)],
+        [tr('Node'), g.node],
+        [tr('Processor'), `${num(s.cpus ?? g.maxcpu)} CPU · ${fmtPct(pct(s.cpu))}`],
+        [tr('Memory'), tr('{used} of {total}', { used: bytes(s.mem), total: bytes(s.maxmem) })],
+        [tr('Time running'), elapsed],
+        [tr('Root disk'), bytes(s.maxdisk ?? g.maxdisk)],
       ])}<div class="modal-actions">${guestActions(g, s.status)}</div>`,
     );
     return intervalMs;
@@ -549,19 +549,19 @@ function showGuest(id) {
 function guestActions(g, status) {
   const commands = g.template ? [] : status === 'stopped' ? ['start'] : status === 'running' ? ['reboot', 'shutdown'] : [];
   const target = `data-id="${esc(g.id)}"`;
-  return commands.map((cmd) => btn('confirm-power', ...actions[cmd], '', target + ` data-cmd="${cmd}"`)).join('')
-    + btn('guest-web', 'Открыть в Proxmox', 'external-link', 'subtle', target);
+  return commands.map((cmd) => btn('confirm-power', tr(actions[cmd][0]), actions[cmd][1], '', target + ` data-cmd="${cmd}"`)).join('')
+    + btn('guest-web', tr('Open in Proxmox'), 'external-link', 'subtle', target);
 }
 function confirmPower(id, cmd) {
   const g = guests().find((x) => x.id === id);
   if (!g || !Object.hasOwn(actions, cmd)) return;
   stopDialogWatch();
   modal(
-    `<div class="dialog-head"><div class="tile orange">${icon(actions[cmd][1], 22)}</div>${closeButton()}</div><h2>${actions[cmd][0]} ${esc(guestName(g))}?</h2><p class="muted">${guestType(g)} ${g.vmid} · ${esc(g.node)}</p><p>${cmd === 'start' ? 'Proxmox запустит гостевую систему.' : cmd === 'shutdown' ? 'Proxmox отправит гостевой системе команду штатного выключения.' : 'Во время перезагрузки сервисы гостевой системы будут недоступны.'}</p><div class="modal-actions">${btn('close', 'Отмена', '')}${btn('power', actions[cmd][0], actions[cmd][1], 'primary', `data-id="${esc(id)}" data-cmd="${cmd}"`)}</div>`,
+    `<div class="dialog-head"><div class="tile orange">${icon(actions[cmd][1], 22)}</div>${closeButton()}</div><h2>${tr(actions[cmd][0])} ${esc(guestName(g))}?</h2><p class="muted">${guestType(g)} ${g.vmid} · ${esc(g.node)}</p><p>${cmd === 'start' ? tr('Proxmox will start the guest.') : cmd === 'shutdown' ? tr('Proxmox will ask the guest to shut down gracefully.') : tr('Guest services will be unavailable during the reboot.')}</p><div class="modal-actions">${btn('close', tr('Cancel'), '')}${btn('power', tr(actions[cmd][0]), actions[cmd][1], 'primary', `data-id="${esc(id)}" data-cmd="${cmd}"`)}</div>`,
   );
 }
 function taskDetail(node, upid, next) {
-  const head = `<div class="dialog-head"><div class="tile blue">${icon('terminal', 20)}</div>${closeButton()}</div><h2>Журнал операции</h2>`;
+  const head = `<div class="dialog-head"><div class="tile blue">${icon('terminal', 20)}</div>${closeButton()}</div><h2>${tr('Operation log')}</h2>`;
   let cursor = 0;
   return watchDialog(head, async (current) => {
     const { status, log, more } = await call('task', node, upid, cursor);
@@ -569,11 +569,11 @@ function taskDetail(node, upid, next) {
     modal(
       head +
         details([
-          ['Операция', taskNames[status.type] || status.type],
-          ['Узел', node],
-          ['Результат', status.exitstatus || 'В работе'],
+          [tr('Operation'), (Object.hasOwn(taskNames, status.type) ? tr(taskNames[status.type]) : status.type)],
+          [tr('Node'), node],
+          [tr('Result'), status.exitstatus || tr('In progress')],
         ]) +
-        `<pre id="operation-log" aria-label="Вывод операции"></pre>` +
+        `<pre id="operation-log" aria-label="${tr('Operation output')}"></pre>` +
         (next && !more && status.status === 'stopped' ? btn('task-next', next.label, 'arrow-right') : ''),
     );
     const box = $('#operation-log');
@@ -584,7 +584,7 @@ function taskDetail(node, upid, next) {
       else box.append(document.createTextNode('\n' + text));
       cursor += log.length;
       if (atEnd) box.scrollTop = box.scrollHeight;
-    } else if (!cursor) box.textContent = 'Журнал пуст.';
+    } else if (!cursor) box.textContent = tr('The log is empty.');
     const nextButton = $('[data-act=task-next]', dialog);
     if (nextButton) nextButton.onclick = () => next.run(status.exitstatus === 'OK');
     if (more) return 0;
@@ -605,7 +605,7 @@ document.addEventListener('submit', async (e) => {
   const idleLabel = label.textContent;
   setSigninBusy(true);
   $('#login-error').textContent = '';
-  label.textContent = adding ? 'Проверяем сервер…' : 'Входим…';
+  label.textContent = adding ? tr('Checking server…') : tr('Signing in…');
   try {
     if (adding) {
       state.connection = await call('addServer', form.address.value);
@@ -633,6 +633,21 @@ document.addEventListener('input', (e) => {
   }
 });
 document.addEventListener('change', async (e) => {
+  if (e.target.id === 'language-select') {
+    const select = e.target;
+    select.disabled = true;
+    try {
+      applyLanguage(await call('setLanguage', select.value));
+      if (state.username) shell();
+      else signedOutConnections();
+      $('#language-select').focus();
+    } catch (error) {
+      select.disabled = false;
+      select.value = i18n.language;
+      toast(error.message);
+    }
+    return;
+  }
   if (e.target.id === 'node-select') refresh(e.target.value);
   if (e.target.id === 'server-select') {
     if (e.target.value === 'manage') return signedOutConnections();
@@ -674,6 +689,7 @@ document.addEventListener('click', async (e) => {
       return;
     }
     const { act, id, cmd } = el.dataset;
+    if (act === 'settings') return signedOutConnections();
     if (act === 'connect-server') return await connectToSavedServer(el.dataset.origin);
     if (act === 'add-server' || act === 'edit-server') return showSavedServerForm(el.dataset.origin);
     if (act === 'remove-server') return await removeSavedServer(el.dataset.origin);
@@ -687,7 +703,7 @@ document.addEventListener('click', async (e) => {
       const field = $('[name=password]');
       field.type = field.type === 'password' ? 'text' : 'password';
       el.innerHTML = icon(field.type === 'text' ? 'eye-off' : 'eye', 17);
-      el.title = el.ariaLabel = field.type === 'text' ? 'Скрыть пароль' : 'Показать пароль';
+      el.title = el.ariaLabel = field.type === 'text' ? tr('Hide password') : tr('Show password');
       return;
     }
     if (act === 'logout') {
@@ -701,7 +717,7 @@ document.addEventListener('click', async (e) => {
       el.disabled = true;
       const token = selection;
       const task = await call('power', id, cmd);
-      toast('Proxmox принял команду.');
+      toast(tr('Proxmox accepted the command.'));
       if (token === selection && dialog.open) await taskDetail(task.node, task.upid);
       await refresh();
     }
@@ -732,13 +748,19 @@ dialog.addEventListener('click', (e) => {
       closeDialog();
   }
 });
-async function init() {
+async function startSession() {
   state.connection = await call('connection');
   state.username = state.connection.username || '';
   if (state.username) {
     shell();
     await refresh();
   } else loginView();
+}
+async function init() {
+  const locale = await call('getLanguage');
+  applyLanguage(locale);
+  if (locale.choose) firstRunLanguage();
+  else await startSession();
   window.addEventListener('online', () => refresh());
   window.addEventListener('focus', () => refresh());
 }

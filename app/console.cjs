@@ -1,3 +1,4 @@
+const { tr } = require('./language.cjs');
 const { BrowserWindow, session } = require('electron');
 const api = require('./proxmox.cjs');
 
@@ -31,7 +32,7 @@ function updateConsoleTicket(auth) {
 async function openConsole(parent, guest, auth) {
   const isolated = consoleSession ??= newConsoleSession(auth.server);
   await updateConsoleTicket(auth);
-  if (consoleSession !== isolated || parent.isDestroyed()) throw new Error('Сеанс изменился.');
+  if (consoleSession !== isolated || parent.isDestroyed()) throw new Error(tr('The session has changed.'));
   const existing = consoles.get(guest.id);
   if (existing) {
     if (existing.isMinimized()) existing.restore();
@@ -43,7 +44,7 @@ async function openConsole(parent, guest, auth) {
     console: 'lxc', xtermjs: '1', node: guest.node, vmid: guest.vmid, vmname: guest.name || '',
   }).toString();
   const terminal = new BrowserWindow({
-    parent, title: 'Консоль LXC · ' + guest.vmid, width: 960, height: 620, show: false,
+    parent, title: tr('LXC console ·') + ' ' + guest.vmid, width: 960, height: 620, show: false,
     backgroundColor: '#141414',
     webPreferences: { session: isolated, sandbox: true, contextIsolation: true, nodeIntegration: false },
   });
@@ -65,7 +66,7 @@ async function openConsole(parent, guest, auth) {
     else parent.once('show', show);
   } catch (error) {
     if (!terminal.isDestroyed()) terminal.destroy();
-    throw new Error('Не удалось открыть консоль Proxmox. ' + error.message);
+    throw new Error(tr('Could not open the Proxmox console.') + ' ' + error.message);
   }
 }
 

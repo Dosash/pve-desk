@@ -4,6 +4,8 @@ const invoke =
   (...args) =>
     ipcRenderer.invoke(name, ...args);
 contextBridge.exposeInMainWorld('desk', {
+  getLanguage: invoke('getLanguage'),
+  setLanguage: invoke('setLanguage'),
   connection: invoke('connection'),
   addServer: invoke('addServer'),
   editServer: invoke('editServer'),

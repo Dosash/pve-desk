@@ -1,6 +1,9 @@
 const { app, BrowserWindow, ipcMain, safeStorage, shell, dialog, Menu, Tray } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs/promises');
+const { readFileSync, mkdirSync } = require('node:fs');
+const language = require('./language.cjs');
+const { tr } = language;
 const { pathToFileURL } = require('node:url');
 const api = require('./proxmox.cjs');
 const { createOptions, createParams, downloadTemplate } = require('./create-container.cjs');
@@ -8,7 +11,24 @@ const { openConsole, closeConsoles, updateConsoleTicket } = require('./console.c
 
 app.setName('PVE Desk');
 app.setAppUserModelId('local.pvedesk.windows');
+const installerLanguages = { 1033: 'en', 1049: 'ru', 1031: 'de', 3082: 'es', 1034: 'es', 2052: 'zh-CN' };
+let installedLanguage;
+let portable = false;
+if (app.isPackaged) {
+  try {
+    const id = readFileSync(path.join(process.resourcesPath, 'installer-language'), 'utf8').trim();
+    installedLanguage = installerLanguages[id];
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    portable = true;
+    const profile = path.join(path.dirname(process.execPath), 'data');
+    mkdirSync(profile, { recursive: true });
+    app.setPath('userData', profile);
+    app.setPath('sessionData', profile);
+  }
+}
 const preferences = require('./preferences.cjs');
+let currentLanguage;
 const appIcon = path.join(__dirname, 'assets', 'desk.ico');
 const documentPath = path.join(__dirname, 'ui', 'index.html');
 const localURL = pathToFileURL(documentPath).href;
@@ -61,13 +81,13 @@ async function clearSession() {
 }
 
 async function active() {
-  if (!session) throw Object.assign(new Error('Войдите в Proxmox.'), { status: 401 });
+  if (!session) throw Object.assign(new Error(tr('Sign in to Proxmox.')), { status: 401 });
   if (Date.now() - session.issued < validAge / 2) return session;
   if (!renewing) {
     const initial = session;
     renewing = (async () => {
       const next = await api.login(initial.server, initial.username, initial.ticket);
-      if (session !== initial) throw new Error('Сеанс изменился.');
+      if (session !== initial) throw new Error(tr('The session has changed.'));
       session = next;
       await Promise.all([storeTicket(next), updateConsoleTicket(next)]);
       return next;
@@ -89,7 +109,7 @@ function handle(name, action) {
       event.senderFrame !== event.sender.mainFrame ||
       event.senderFrame.url !== localURL
     ) {
-      throw new Error('Недопустимый источник запроса.');
+      throw new Error(tr('Invalid request source.'));
     }
     const atStart = epoch;
     try {
@@ -102,7 +122,7 @@ function handle(name, action) {
         ok: false,
         auth,
         message: networkErrors.includes(err.code)
-          ? 'Сервер недоступен. Проверьте локальную сеть.'
+          ? tr('The server is unreachable. Check your local network.')
           : err.message,
       };
     }
@@ -111,19 +131,19 @@ function handle(name, action) {
 
 function findGuest(id) {
   const guest = inventory.find((r) => r.id === id && ['lxc', 'qemu'].includes(r.type));
-  if (!guest) throw new Error('Гость не найден. Обновите список ресурсов.');
+  if (!guest) throw new Error(tr('Guest not found. Refresh the resource list.'));
   return guest;
 }
 
 function findContainer(id) {
   const guest = findGuest(id);
-  if (guest.type !== 'lxc') throw new Error('Выберите контейнер LXC.');
+  if (guest.type !== 'lxc') throw new Error(tr('Select an LXC container.'));
   return guest;
 }
 
 function selectedNode(node) {
   if (!inventory.some((r) => r.type === 'node' && r.node === node && r.status === 'online'))
-    throw new Error('Выбранный узел недоступен. Обновите список ресурсов.');
+    throw new Error(tr('The selected node is unavailable. Refresh the resource list.'));
   return node;
 }
 
@@ -137,12 +157,20 @@ function connection() {
   };
 }
 function requireSignedOut() {
-  if (session) throw new Error('Сначала выйдите из текущей учётной записи.');
+  if (session) throw new Error(tr('Sign out of the current account first.'));
 }
 handle('connection', connection);
+handle('getLanguage', () => ({ ...currentLanguage, choose: portable && !preferences.current.language }));
+handle('setLanguage', (code) => {
+  if (!language.supported(code)) throw new Error(tr('Choose a language.'));
+  preferences.save({ language: code });
+  currentLanguage = language.activate(code);
+  updateTrayMenu();
+  return currentLanguage;
+});
 handle('selectServer', async (origin) => {
   savedServer(origin);
-  if (session?.server.origin === origin) throw new Error('Этот сервер уже подключён.');
+  if (session?.server.origin === origin) throw new Error(tr('You are already connected to this server.'));
   preferences.save({ selected: origin });
   if (session) await clearSession();
   else epoch++;
@@ -153,7 +181,7 @@ function serverChangeGuard() {
   const servers = preferences.current.servers;
   return () => {
     if (atStart !== epoch || servers !== preferences.current.servers)
-      throw new Error('Сеанс или список серверов изменился. Повторите действие.');
+      throw new Error(tr('The session or server list has changed. Try again.'));
   };
 }
 
@@ -163,19 +191,19 @@ async function verifyServer(origin, check, previous) {
   check();
   if (known ? known.fingerprint !== fingerprint : !authorized) {
     const { response } = await dialog.showMessageBox(window, {
-      type: 'warning', title: 'Сертификат Proxmox',
-      message: known ? 'Сертификат сервера изменился' : 'Доверять сертификату сервера?',
-      detail: origin + '\n\nSHA-256\n' + fingerprint + '\n\nСверьте отпечаток с сертификатом узла Proxmox.',
-      buttons: ['Доверять', 'Отмена'], defaultId: 1, cancelId: 1, noLink: true,
+      type: 'warning', title: tr('Proxmox certificate'),
+      message: known ? tr('The server certificate has changed') : tr('Trust the server certificate?'),
+      detail: origin + '\n\nSHA-256\n' + fingerprint + '\n\n' + tr('Compare the fingerprint with the certificate on the Proxmox node.'),
+      buttons: [tr('Trust'), tr('Cancel')], defaultId: 1, cancelId: 1, noLink: true,
     });
-    if (response !== 0) throw new Error('Подключение отменено.');
+    if (response !== 0) throw new Error(tr('Connection canceled.'));
   }
   return { origin, fingerprint };
 }
 
 function savedServer(origin) {
   const server = preferences.current.servers.find((s) => s.origin === origin);
-  if (!server) throw new Error('Сервер уже удалён или его адрес изменился.');
+  if (!server) throw new Error(tr('The server has been removed or its address has changed.'));
   return server;
 }
 
@@ -193,7 +221,7 @@ async function replaceSavedServer(previous, replacement) {
 
 function requireNewServerAddress(origin) {
   if (preferences.current.servers.some((s) => s.origin === origin))
-    throw new Error('Сервер с таким адресом уже есть в списке.');
+    throw new Error(tr('A server with this address is already in the list.'));
 }
 
 handle('addServer', async (address, { selectForLogin = true } = {}) => {
@@ -226,29 +254,29 @@ handle('removeServer', async (origin) => {
   const previous = savedServer(origin);
   const check = serverChangeGuard();
   const { response } = await dialog.showMessageBox(window, {
-    type: 'question', title: 'Подключения', message: 'Удалить сервер из списка?',
-    detail: origin + (session?.server.origin === origin ? '\n\nТекущий сеанс будет завершён.' : ''),
-    buttons: ['Удалить', 'Отмена'], defaultId: 1, cancelId: 1, noLink: true,
+    type: 'question', title: tr('Settings'), message: tr('Remove this server from the list?'),
+    detail: origin + (session?.server.origin === origin ? '\n\n' + tr('Your current session will end.') : ''),
+    buttons: [tr('Remove'), tr('Cancel')], defaultId: 1, cancelId: 1, noLink: true,
   });
   if (response !== 0) return connection();
   check();
   return replaceSavedServer(previous, null);
 });
 handle('setCloseAction', (closeAction) => {
-  if (!preferences.closeActions.includes(closeAction)) throw new Error('Выберите действие при закрытии.');
+  if (!preferences.closeActions.includes(closeAction)) throw new Error(tr('Choose what happens when closing the window.'));
   preferences.save({ closeAction });
   return closeAction;
 });
 handle('login', async (origin, name, password) => {
   requireSignedOut();
   const server = preferences.server;
-  if (!server || server.origin !== origin) throw new Error('Выберите сервер для входа.');
+  if (!server || server.origin !== origin) throw new Error(tr('Select a server to sign in to.'));
   if (typeof password !== 'string' || !password || typeof name !== 'string' || !name.trim())
-    throw new Error('Введите имя и пароль.');
+    throw new Error(tr('Enter your username and password.'));
   const user = name.trim();
   const atStart = ++epoch;
   const next = await api.login(server, user.includes('@') ? user : user + '@pam', password);
-  if (atStart !== epoch) throw new Error('Выбор сервера изменился.');
+  if (atStart !== epoch) throw new Error(tr('The selected server has changed.'));
   session = next;
   try {
     await storeTicket(next);
@@ -256,14 +284,14 @@ handle('login', async (origin, name, password) => {
     if (session === next) await clearSession();
     throw error;
   }
-  if (atStart !== epoch) throw new Error('Сеанс изменился.');
+  if (atStart !== epoch) throw new Error(tr('The session has changed.'));
   return next.username;
 });
 handle('logout', clearSession);
 handle('snapshot', async (selected, page) => {
   const atStart = epoch;
   const result = await api.snapshot(await active(), selected, page);
-  if (atStart !== epoch) throw new Error('Сеанс изменился.');
+  if (atStart !== epoch) throw new Error(tr('The session has changed.'));
   inventory = result.resources;
   return result;
 });
@@ -288,9 +316,9 @@ handle('createContainer', async (node, input) => {
   const base = api.nodePath(selectedNode(node));
   const params = createParams(input);
   if (inventory.some((r) => ['qemu', 'lxc'].includes(r.type) && Number(r.vmid) === params.vmid))
-    throw new Error('Этот ID уже занят. Укажите другой ID контейнера.');
+    throw new Error(tr('This ID is already in use. Enter another container ID.'));
   const key = 'create/' + params.vmid;
-  if (inFlight.has(key)) throw new Error('Запрос для этого ID уже отправлен.');
+  if (inFlight.has(key)) throw new Error(tr('A request for this ID has already been sent.'));
   inFlight.add(key);
   try {
     const auth = await active();
@@ -298,7 +326,7 @@ handle('createContainer', async (node, input) => {
     try {
       upid = await api.request(base + '/lxc', auth, params);
     } catch (error) {
-      if (!error.status) throw new Error(error.message + ' Перед повторной отправкой проверьте список контейнеров и журнал задач.');
+      if (!error.status) throw new Error(error.message + ' ' + tr('Check the container list and task log before submitting again.'));
       throw error;
     }
     return { node, upid };
@@ -309,7 +337,7 @@ handle('createContainer', async (node, input) => {
 handle('saveContainerNote', async (id, description, digest) => {
   const base = api.guestPath(findContainer(id));
   if (typeof description !== 'string' || typeof digest !== 'string' || !/^[a-f0-9]{40}$/i.test(digest))
-    throw new Error('Обновите конфигурацию контейнера перед сохранением.');
+    throw new Error(tr('Refresh the container configuration before saving.'));
   const form = description === '' ? { delete: 'description', digest } : { description, digest };
   return api.request(base + '/config', await active(), form, 'PUT');
 });
@@ -318,21 +346,21 @@ handle('containerConsole', async (id) => {
   const guest = findContainer(id);
   const auth = await active();
   const current = await api.request(api.guestPath(guest) + '/status/current', auth);
-  if (atStart !== epoch) throw new Error('Сеанс изменился.');
-  if (guest.template || current.status !== 'running') throw new Error('Консоль доступна у запущенного контейнера.');
+  if (atStart !== epoch) throw new Error(tr('The session has changed.'));
+  if (guest.template || current.status !== 'running') throw new Error(tr('The console is available only for a running container.'));
   await openConsole(window, guest, auth);
 });
 handle('power', async (id, action) => {
   const guest = findGuest(id);
   const actions = { start: 'stopped', shutdown: 'running', reboot: 'running' };
-  if (!Object.hasOwn(actions, action) || guest.template) throw new Error('Действие недоступно.');
-  if (inFlight.has(id)) throw new Error('Команда уже отправляется.');
+  if (!Object.hasOwn(actions, action) || guest.template) throw new Error(tr('This action is unavailable.'));
+  if (inFlight.has(id)) throw new Error(tr('The command is already being sent.'));
   inFlight.add(id);
   try {
     const auth = await active();
     const base = api.guestPath(guest);
     const current = await api.request(base + '/status/current', auth);
-    if (current.status !== actions[action]) throw new Error('Состояние гостя изменилось. Обновите данные.');
+    if (current.status !== actions[action]) throw new Error(tr('The guest status has changed. Refresh the data.'));
     const upid = await api.request(base + '/status/' + action, auth, {});
     return { upid, node: guest.node };
   } finally {
@@ -348,7 +376,7 @@ handle('task', async (node, upid, start = 0) => {
     !Number.isSafeInteger(start) ||
     start < 0
   )
-    throw new Error('Некорректная задача.');
+    throw new Error(tr('Invalid task.'));
   const auth = await active();
   const base = api.nodePath(node) + '/tasks/' + encodeURIComponent(upid);
   const status = await api.request(base + '/status', auth);
@@ -357,7 +385,7 @@ handle('task', async (node, upid, start = 0) => {
 });
 handle('web', async (id) => {
   const hash = id ? '#v1:0:=' + encodeURIComponent(findGuest(id).id) + ':4:::::::' : '';
-  if (!preferences.server) throw new Error('Сначала выберите сервер.');
+  if (!preferences.server) throw new Error(tr('Select a server first.'));
   await shell.openExternal(preferences.server.origin + '/' + hash);
 });
 
@@ -366,6 +394,14 @@ function showWindow() {
   if (window.isMinimized()) window.restore();
   window.show();
   window.focus();
+}
+
+function updateTrayMenu() {
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: tr('Open PVE Desk'), click: showWindow },
+    { type: 'separator' },
+    { label: tr('Quit'), click: () => app.quit() },
+  ]));
 }
 
 function hideToTray() {
@@ -387,8 +423,8 @@ async function onWindowClose(event) {
     closePrompt = true;
     try {
       const { response } = await dialog.showMessageBox(window, {
-        type: 'question', title: 'PVE Desk', message: 'Закрыть приложение или свернуть его в трей?',
-        buttons: ['Свернуть в трей', 'Закрыть приложение', 'Отмена'], defaultId: 0, cancelId: 2, noLink: true,
+        type: 'question', title: 'PVE Desk', message: tr('Quit the application or minimize it to the system tray?'),
+        buttons: [tr('Minimize to tray'), tr('Quit'), tr('Cancel')], defaultId: 0, cancelId: 2, noLink: true,
       });
       action = ['tray', 'quit'][response];
     } finally {
@@ -441,15 +477,13 @@ else {
     .whenReady()
     .then(async () => {
       Menu.setApplicationMenu(null);
+      currentLanguage = language.activate(installedLanguage || language.resolveLanguage(app.getLocale()));
       preferences.load();
+      if (preferences.current.language) currentLanguage = language.activate(preferences.current.language);
       await restore();
       tray = new Tray(appIcon);
       tray.setToolTip('PVE Desk');
-      tray.setContextMenu(Menu.buildFromTemplate([
-        { label: 'Открыть PVE Desk', click: showWindow },
-        { type: 'separator' },
-        { label: 'Закрыть приложение', click: () => app.quit() },
-      ]));
+      updateTrayMenu();
       tray.on('click', showWindow);
       await openWindow();
     })

@@ -1,3 +1,4 @@
+const { tr } = require('./language.cjs');
 const https = require('node:https');
 const tls = require('node:tls');
 const { isIP } = require('node:net');
@@ -15,7 +16,7 @@ function normalizeOrigin(input) {
     if (url.port === '0') throw new Error();
     return url.origin;
   } catch {
-    throw new Error('Введите IP-адрес, имя сервера или адрес HTTPS с портом.');
+    throw new Error(tr('Enter an IP address, hostname or HTTPS URL with a port.'));
   }
 }
 
@@ -23,7 +24,7 @@ function certificateFingerprint(raw) {
   const cert = new X509Certificate(raw);
   const now = Date.now();
   if (Date.parse(cert.validFrom) > now || Date.parse(cert.validTo) < now)
-    throw new Error('Срок действия сертификата сервера истёк или ещё не начался.');
+    throw new Error(tr('The server certificate has expired or is not yet valid.'));
   return cert.fingerprint256;
 }
 
@@ -38,7 +39,7 @@ function trustedCertificate(raw, fingerprint) {
 // This callback receives the socket before HTTP can write headers or credentials.
 function connectTLS(options, done) {
   const socket = tls.connect({ ...options, rejectUnauthorized: false });
-  const timer = setTimeout(() => socket.destroy(new Error('Истекло время подключения к серверу.')), 9000);
+  const timer = setTimeout(() => socket.destroy(new Error(tr('The connection to the server timed out.'))), 9000);
   function failed(error) {
     clearTimeout(timer);
     done(error);
@@ -76,7 +77,7 @@ function agentFor(server) {
       if (error) return done(error);
       if (trustedCertificate(socket.getPeerCertificate().raw, server.fingerprint)) return done(null, socket);
       socket.destroy();
-      done(new Error('Сертификат узла изменился или истёк. Проверьте его отпечаток на сервере.'));
+      done(new Error(tr('The node certificate has changed or expired. Verify its fingerprint on the server.')));
     });
     agents.set(server, agent);
   }
@@ -110,9 +111,9 @@ function request(path, session, form, method = form ? 'POST' : 'GET', server = s
         res.on('end', () => {
           if (res.statusCode < 200 || res.statusCode >= 300) {
             const messages = {
-              401: 'Проверьте имя пользователя и пароль или войдите снова.',
-              403: 'У учётной записи нет прав на эту операцию.',
-              596: 'Узел Proxmox недоступен.',
+              401: tr('Check your username and password or sign in again.'),
+              403: tr('Your account does not have permission for this operation.'),
+              596: tr('The Proxmox node is unreachable.'),
             };
             const error = new Error(
               messages[res.statusCode] || 'Proxmox: ' + (res.statusMessage || res.statusCode),
@@ -123,12 +124,12 @@ function request(path, session, form, method = form ? 'POST' : 'GET', server = s
           try {
             resolve(JSON.parse(raw).data);
           } catch {
-            reject(new Error('Сервер вернул неожиданный ответ.'));
+            reject(new Error(tr('The server returned an unexpected response.')));
           }
         });
       },
     );
-    req.setTimeout(15000, () => req.destroy(new Error('Сервер не ответил вовремя.')));
+    req.setTimeout(15000, () => req.destroy(new Error(tr('The server did not respond in time.'))));
     req.on('error', reject);
     req.end(body);
   });
@@ -137,7 +138,7 @@ function request(path, session, form, method = form ? 'POST' : 'GET', server = s
 async function login(server, username, password) {
   const data = await request('/access/ticket', null, { username, password }, 'POST', server);
   if (!data?.ticket || data.ticket.startsWith('PVE:tfa!') || data.NeedTFA) {
-    throw new Error('Для этой учётной записи требуется второй фактор. Используйте веб-интерфейс Proxmox.');
+    throw new Error(tr('This account requires a second factor. Use the Proxmox web interface.'));
   }
   return { server, username: data.username, ticket: data.ticket, csrf: data.CSRFPreventionToken, issued: Date.now() };
 }
@@ -167,7 +168,7 @@ async function snapshot(session, selectedNode, page = 'overview') {
   const nodes = resources.filter((r) => r.type === 'node');
   const node =
     nodes.find((r) => r.node === selectedNode) || nodes.find((r) => r.status === 'online') || nodes[0];
-  if (!node) throw new Error('В списке ресурсов нет доступных узлов.');
+  if (!node) throw new Error(tr('No nodes are available in the resource list.'));
   const base = nodePath(node.node);
   const fields = {};
   if (page === 'overview') {

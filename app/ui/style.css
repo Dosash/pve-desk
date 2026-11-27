@@ -349,6 +349,10 @@ tbody tr:hover, tbody tr:focus-within { background: #f4f6f2; }
 .remove-server { color: #983e2e; }
 .connection-manager { width: min(100%, 828px); margin: 24px auto; padding-inline: 20px; }
 .connection-manager h1 { margin-bottom: 20px; }
+.language-welcome { width: min(420px, calc(100% - 32px)); margin: auto; padding: 28px; }
+.language-welcome h1 { margin-bottom: 20px; }
+.language-options { display: grid; gap: 8px; }
+.language-options button { justify-content: flex-start; }
 .close-setting { margin-top: 16px; }
 dl { margin: 17px 0; }
 dl > div { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1fr); gap: 16px; align-items: baseline; padding: 12px 0; border-bottom: 1px solid #e0e5e0; font-size: 13px; }
@@ -485,7 +489,6 @@ dialog:has(#ct-create) { width: min(650px, 94vw); }
   .signin-art { grid-template-columns: minmax(0, 1fr) 26%; padding: 15px; gap: 9px; }
   .signin-art .platform { font-size: 10px; gap: 6px; }
   .cover-heading h1 { font-size: clamp(21px, 5.75vw, 29px); margin-top: 8px; }
-  .cover-heading br { display: none; }
   .node-address { border: 0; padding: 0; gap: 7px; }
   .node-address small { font-size: 10px; }
   .signin-main { padding: 24px 18px; }

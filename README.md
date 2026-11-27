@@ -2,7 +2,7 @@
 
 **English** · [Русский](Language/README.ru.md) · [Deutsch](Language/README.de.md) · [Español](Language/README.es.md) · [简体中文](Language/README.zh-CN.md)
 
-PVE Desk is an independent Windows x64 desktop client for Proxmox VE. You can monitor node load, manage virtual machines and create LXC containers from one window. The app interface is in Russian.
+PVE Desk is an independent Windows x64 desktop client for Proxmox VE. You can monitor node load, manage virtual machines and create LXC containers from one window. The interface is available in English, Russian, German, Spanish and Simplified Chinese.
 
 [![Demo node overview with CPU and memory usage, storage and guests](docs/screenshots/overview.png)](docs/screenshots/README.md)
 
@@ -10,9 +10,9 @@ PVE Desk is an independent Windows x64 desktop client for Proxmox VE. You can mo
 
 ## Installation
 
-1. Download the Windows installer (`PVE-Desk-Setup-<version>-x64.exe`) and `SHA256SUMS.txt` from the [latest release](https://github.com/Dosash/pve-desk/releases/latest).
-2. To verify the download, run `Get-FileHash .\PVE-Desk-Setup-1.0.9-x64.exe -Algorithm SHA256` in PowerShell, using the name of the file you downloaded. Compare the result with the entry in `SHA256SUMS.txt`. The version 1.0.9 installer is unsigned.
-3. Run the installer. On first launch, enter the hostname or IP address of your Proxmox VE node. The default port is 8006. You can also specify a port or enter a full HTTPS URL.
+1. Download the Windows installer (`PVE-Desk-Setup-<version>-x64.exe`) or the portable ZIP (`PVE-Desk-Portable-<version>-x64.zip`) and `SHA256SUMS.txt` from the [latest release](https://github.com/Dosash/pve-desk/releases/latest).
+2. To verify the download, run `Get-FileHash .\PVE-Desk-Setup-1.1.0-x64.exe -Algorithm SHA256` in PowerShell, using the name of the file you downloaded. Compare the result with the entry in `SHA256SUMS.txt`. The version 1.1.0 installer is unsigned.
+3. Choose your language in the installer. For the portable version, extract the entire ZIP to a writable folder, run `PVE Desk.exe`, and choose a language on first launch. The portable version keeps its profile in the adjacent `data/` folder. On first launch, enter the hostname or IP address of your Proxmox VE node. The default port is 8006. You can also specify a port or enter a full HTTPS URL.
 4. Sign in with your Proxmox account. If you omit the authentication realm, PVE Desk appends `@pam`. For accounts that require a second factor, use the Proxmox web interface.
 
 ## Node and guest overview
@@ -45,17 +45,17 @@ In **VMs and containers**, choose **Containers** («Контейнеры») and 
 
 To create a container, choose **Create container** («Создать контейнер»). Select an OS template and storage, then enter a hostname, allocate resources and configure networking. PVE Desk suggests an available ID and creates an unprivileged LXC container. Select **Start after creation** («Запустить после создания») to boot it immediately. The task log shows progress and the result. If the node has no OS templates, the form offers to download one from the Proxmox catalog.
 
-## Connections
+## Settings
 
 When you add a server with a self-signed certificate, PVE Desk displays its SHA-256 fingerprint. Compare it with the fingerprint on the node before confirming. The app saves a fingerprint for each address and checks it before sending credentials. After a certificate change, choose **Add server** («Добавить сервер») on the sign-in screen, enter the same address and verify the new fingerprint.
 
-PVE Desk uses your password to sign in. To restore the session, it stores an encrypted session ticket for the selected server in your Windows user profile. Signing out at the bottom left removes the ticket and returns you to the sign-in screen. At the top of that screen you can select a saved server or add another.
+PVE Desk uses your password to sign in. To restore the session, it stores an encrypted session ticket for the selected server in the app profile for your Windows account. Signing out at the bottom left removes the ticket and returns you to the sign-in screen. At the top of that screen you can select a saved server or add another.
 
-Use **Connections** («Подключения») to manage servers and choose what happens when you close the window.
+Use **Settings** («Настройки») to change the interface language, manage servers and choose what happens when you close the window.
 
 - Add a server by entering its address and choosing **Save** («Сохранить»). It will be available the next time you sign in. Your current session stays active.
 - Switch servers with **Connect** («Подключиться»). PVE Desk ends the current session and opens the sign-in form for the selected server.
-- Edit an address and verify its certificate, or remove a saved server from this computer. Editing or removing the server you are connected to takes you back to sign-in. If the old address is unreachable, choose **Manage servers…** («Управление серверами…») in the server list on the sign-in screen.
+- Edit an address and verify its certificate, or remove a saved server from this computer. Editing or removing the server you are connected to takes you back to sign-in. If the old address is unreachable, choose **Settings** («Настройки») in the server list on the sign-in screen.
 - Choose what happens when you close the window. By default, PVE Desk asks whether to minimize to the system tray or quit. Click the tray icon to restore the window or use its menu to quit.
 
 ## Build from source
@@ -67,7 +67,7 @@ npm ci
 npm start
 ```
 
-Run `npm run dist` to create the Windows installer in `dist/` and the unpacked app in `dist/win-unpacked`. The first launch from source and the first build need an internet connection to download Electron and the packaging tools.
+Run `npm run dist` to create the Windows installer and portable ZIP in `dist/` and the unpacked app in `dist/win-unpacked`. The first launch from source and the first build need an internet connection to download Electron and the packaging tools.
 
 ## License
 
