@@ -1,0 +1,74 @@
+# PVE Desk
+
+[English](../README.md) · [Русский](README.ru.md) · [Deutsch](README.de.md) · **Español** · [简体中文](README.zh-CN.md)
+
+PVE Desk es un cliente de escritorio independiente para Proxmox VE en Windows x64. Desde una misma ventana puedes supervisar la carga del nodo, administrar máquinas virtuales y crear contenedores LXC. La interfaz de la aplicación está en ruso.
+
+[![Resumen de un nodo de ejemplo con uso de CPU y memoria, almacenamiento y sistemas invitados](../docs/screenshots/overview.png)](../docs/screenshots/README.md)
+
+[Ver las 23 capturas de pantalla](../docs/screenshots/README.md). Las direcciones, cuentas, métricas y entradas del registro que aparecen en la galería son ficticias.
+
+## Instalación
+
+1. Descarga el instalador de Windows (`PVE-Desk-Setup-<versión>-x64.exe`) y el archivo `SHA256SUMS.txt` desde la [última versión](https://github.com/Dosash/pve-desk/releases/latest).
+2. Para verificar la descarga, ejecuta `Get-FileHash .\PVE-Desk-Setup-1.0.9-x64.exe -Algorithm SHA256` en PowerShell con el nombre del archivo que has descargado. Compara el resultado con la entrada correspondiente en `SHA256SUMS.txt`. El instalador de la versión 1.0.9 se distribuye sin firma digital.
+3. Ejecuta el instalador. Al abrir la aplicación por primera vez, introduce el nombre de host o la dirección IP de tu nodo Proxmox VE. El puerto predeterminado es el 8006. También puedes indicar un puerto o introducir una URL HTTPS completa.
+4. Inicia sesión con tu cuenta de Proxmox. Si omites el dominio de autenticación, PVE Desk añade `@pam` al nombre de usuario. Para cuentas con segundo factor, utiliza la interfaz web de Proxmox.
+
+## Resumen del nodo y de los sistemas invitados
+
+El resumen muestra las métricas del nodo, el uso de CPU y RAM durante la última hora, la ocupación del almacenamiento y los primeros cinco invitados. La aplicación consulta cada segundo la vista actual, los detalles del invitado que tengas abiertos y el registro de una tarea en curso. Cada consulta espera a que termine la anterior. Entre las actualizaciones del historial de Proxmox, el gráfico incorpora las mediciones más recientes. Si se pierde la conexión, la aplicación reintenta las consultas y vuelve al intervalo habitual cuando el nodo responde.
+
+En **Máquinas virtuales y contenedores** («VM и контейнеры») puedes ver todos los invitados. Busca por nombre o ID y abre la ficha de un invitado para iniciarlo, apagarlo de forma ordenada o reiniciarlo. Al confirmar la acción, se abre el registro de la tarea. **Abrir en Proxmox** («Открыть в Proxmox») abre el invitado en tu navegador predeterminado.
+
+### Máquinas virtuales y contenedores
+
+[![Máquinas virtuales y contenedores con sus ID, estado y consumo de memoria](../docs/screenshots/guests.png)](../docs/screenshots/guests.png)
+
+### Almacenamiento
+
+[![Tipo, disponibilidad y espacio ocupado en cada almacenamiento](../docs/screenshots/storage.png)](../docs/screenshots/storage.png)
+
+### Registro de tareas
+
+[![Tareas del nodo con la hora de inicio, el usuario y el resultado](../docs/screenshots/tasks.png)](../docs/screenshots/tasks.png)
+
+## Ficha del contenedor LXC
+
+En **Máquinas virtuales y contenedores**, selecciona **Contenedores** («Контейнеры») y abre un contenedor LXC. En **Resumen** se muestran el uso de recursos y las notas. Pulsa **Editar** («Редактировать») para modificar o borrar las notas en Proxmox. En **Red** puedes ver la configuración de red y las direcciones IP actuales del contenedor cuando está en ejecución.
+
+| Resumen («Обзор») | Red («Сеть») |
+| --- | --- |
+| [![Notas, uso de recursos y datos del sistema del contenedor LXC](../docs/screenshots/lxc-overview.png)](../docs/screenshots/lxc-overview.png) | [![Interfaces, direcciones IP y configuración de red del contenedor LXC](../docs/screenshots/lxc-network.png)](../docs/screenshots/lxc-network.png) |
+
+En **Configuración** («Конфигурация») aparecen los parámetros LXC y las métricas a los que tiene acceso tu cuenta. **Consola** («Консоль») abre un terminal para el contenedor en ejecución en otra ventana de PVE Desk y utiliza tu sesión actual de Proxmox.
+
+Para crear un contenedor, pulsa **Crear contenedor** («Создать контейнер»). Selecciona una plantilla de sistema operativo y el almacenamiento, introduce un nombre de host y configura los recursos y la red. PVE Desk propone un ID libre y crea un contenedor LXC sin privilegios. Marca **Iniciar tras la creación** («Запустить после создания») para arrancarlo de inmediato. El registro de la tarea muestra el progreso y el resultado. Si el nodo aún no tiene plantillas, el formulario ofrece descargar una del catálogo de Proxmox.
+
+## Conexiones
+
+Al añadir un servidor con un certificado autofirmado, PVE Desk muestra su huella digital SHA-256. Compárala con la huella del nodo antes de confirmar. El cliente guarda la huella por separado para cada dirección y la verifica antes de enviar las credenciales. Si cambia el certificado, selecciona **Añadir servidor** («Добавить сервер») en la pantalla de inicio de sesión, introduce la misma dirección y verifica la nueva huella.
+
+PVE Desk utiliza la contraseña para iniciar sesión. Para recuperar la sesión, guarda un ticket de sesión cifrado del servidor seleccionado en tu perfil de usuario de Windows. Al cerrar sesión desde la esquina inferior izquierda, se elimina el ticket y vuelves a la pantalla de acceso. En la parte superior puedes elegir un servidor guardado o añadir otro.
+
+En **Conexiones** («Подключения») puedes administrar los servidores y el comportamiento de la ventana.
+
+- Para añadir un servidor, introduce su dirección y pulsa **Guardar** («Сохранить»). Estará disponible la próxima vez que inicies sesión. La sesión actual seguirá abierta.
+- Para cambiar de servidor, pulsa **Conectar** («Подключиться»). PVE Desk cierra la sesión actual y abre el formulario de acceso del servidor seleccionado.
+- Puedes cambiar una dirección y verificar su certificado o eliminar un servidor guardado de este equipo. Cambiar o eliminar el servidor de la sesión actual te devuelve a la pantalla de acceso. Si la dirección antigua ya no responde, elige **Administrar servidores…** («Управление серверами…») en la lista de servidores de esa pantalla.
+- Por defecto, al cerrar la ventana, PVE Desk pregunta si quieres minimizar la aplicación a la bandeja del sistema o salir. Aquí puedes fijar una de las dos opciones. Haz clic en el icono de la bandeja para recuperar la ventana o utiliza su menú para salir de la aplicación.
+
+## Compilar desde el código fuente
+
+En Windows, instala Node.js 24 y npm. Ejecuta estos comandos desde la raíz del proyecto.
+
+```powershell
+npm ci
+npm start
+```
+
+Ejecuta `npm run dist` para crear el instalador en `dist/` y la aplicación desempaquetada en `dist/win-unpacked`. Tanto la primera ejecución desde el código fuente como la primera compilación requieren conexión a Internet para descargar Electron y las herramientas de empaquetado.
+
+## Licencia
+
+El código fuente de PVE Desk se distribuye bajo la [licencia MIT](../LICENSE). Electron, Lucide, Inter y morphdom se distribuyen con sus respectivas licencias. PVE Desk se desarrolla de forma independiente del equipo de Proxmox.

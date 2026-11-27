@@ -1,0 +1,74 @@
+# PVE Desk
+
+[English](../README.md) · [Русский](README.ru.md) · **Deutsch** · [Español](README.es.md) · [简体中文](README.zh-CN.md)
+
+PVE Desk ist ein unabhängiger Desktop-Client für Proxmox VE unter Windows x64. In einem Fenster können Sie die Auslastung eines Knotens überwachen, virtuelle Maschinen verwalten und LXC-Container erstellen. Die Benutzeroberfläche ist auf Russisch.
+
+[![Übersicht eines Beispielknotens mit CPU- und Speicherauslastung, Datenspeichern und Gästen](../docs/screenshots/overview.png)](../docs/screenshots/README.md)
+
+[Alle 23 Screenshots ansehen](../docs/screenshots/README.md). Serveradressen, Benutzerkonten, Messwerte und Protokolle in der Galerie sind frei erfunden.
+
+## Installation
+
+1. Laden Sie das Windows-Installationsprogramm (`PVE-Desk-Setup-<Version>-x64.exe`) und `SHA256SUMS.txt` von der [Release-Seite](https://github.com/Dosash/pve-desk/releases/latest) herunter.
+2. Um den Download zu prüfen, führen Sie in PowerShell `Get-FileHash .\PVE-Desk-Setup-1.0.9-x64.exe -Algorithm SHA256` mit dem tatsächlichen Dateinamen aus. Vergleichen Sie die Prüfsumme mit dem Eintrag in `SHA256SUMS.txt`. Das Installationsprogramm für Version 1.0.9 ist nicht digital signiert.
+3. Führen Sie das Installationsprogramm aus. Geben Sie beim ersten Start den Hostnamen oder die IP-Adresse Ihres Proxmox-VE-Knotens ein. Der Standardport ist 8006. Sie können auch einen Port angeben oder eine vollständige HTTPS-URL eingeben.
+4. Melden Sie sich mit Ihrem Proxmox-Konto an. Fehlt der Authentifizierungsrealm im Benutzernamen, ergänzt PVE Desk `@pam`. Für Konten mit Zwei-Faktor-Authentifizierung verwenden Sie die Proxmox-Weboberfläche.
+
+## Übersicht über Knoten und Gäste
+
+Die Übersicht zeigt die Kennzahlen des Knotens, die CPU- und RAM-Auslastung der letzten Stunde, die Belegung der Datenspeicher und die ersten fünf Gäste. Die aktuelle Ansicht, die geöffneten Gastdetails und das Protokoll einer laufenden Aufgabe werden im Sekundentakt abgefragt. Eine neue Abfrage beginnt, sobald die vorherige abgeschlossen ist. Zwischen den Aktualisierungen aus dem Proxmox-Archiv ergänzt der Client das Diagramm um aktuelle Messwerte. Bei einem Verbindungsabbruch versucht er es erneut. Sobald der Knoten wieder erreichbar ist, gilt wieder das normale Abfrageintervall.
+
+Unter **VMs und Container** («VM и контейнеры») finden Sie alle Gäste. Suchen Sie nach Name oder ID und öffnen Sie einen Gast, um ihn zu starten, geordnet herunterzufahren oder neu zu starten. Nach der Bestätigung öffnet sich das Aufgabenprotokoll. **In Proxmox öffnen** («Открыть в Proxmox») öffnet den Gast im Standardbrowser.
+
+### VMs und Container
+
+[![Virtuelle Maschinen und Container mit ID, Status und Speicherverbrauch](../docs/screenshots/guests.png)](../docs/screenshots/guests.png)
+
+### Datenspeicher
+
+[![Datenspeicher mit Typ, Verfügbarkeit und belegtem Speicherplatz](../docs/screenshots/storage.png)](../docs/screenshots/storage.png)
+
+### Aufgabenprotokoll
+
+[![Aufgaben des Knotens mit Startzeit, Benutzer und Ergebnis](../docs/screenshots/tasks.png)](../docs/screenshots/tasks.png)
+
+## LXC-Containerdetails
+
+Wählen Sie unter **VMs und Container** den Filter **Container** («Контейнеры») und öffnen Sie einen LXC-Container. Die **Übersicht** zeigt den Ressourcenverbrauch und die Notizen. Mit **Bearbeiten** («Редактировать») können Sie die Notizen in Proxmox ändern oder löschen. Unter **Netzwerk** sehen Sie die Netzwerkeinstellungen und bei laufendem Container die aktuellen IP-Adressen.
+
+| Übersicht («Обзор») | Netzwerk («Сеть») |
+| --- | --- |
+| [![Notizen, Ressourcenverbrauch und Systemdaten des LXC-Containers](../docs/screenshots/lxc-overview.png)](../docs/screenshots/lxc-overview.png) | [![Netzwerkschnittstellen, IP-Adressen und Einstellungen des LXC-Containers](../docs/screenshots/lxc-network.png)](../docs/screenshots/lxc-network.png) |
+
+Unter **Konfiguration** («Конфигурация») finden Sie die LXC-Parameter und Messwerte, die Ihr Konto einsehen darf. **Konsole** («Консоль») öffnet für einen laufenden Container ein Terminal in einem eigenen PVE-Desk-Fenster und verwendet Ihre aktuelle Proxmox-Sitzung.
+
+Über **Container erstellen** («Создать контейнер») legen Sie einen neuen Container an. Wählen Sie eine Betriebssystemvorlage und einen Datenspeicher, geben Sie einen Hostnamen an und konfigurieren Sie Ressourcen und Netzwerk. PVE Desk schlägt eine freie ID vor und erstellt einen unprivilegierten LXC-Container. Aktivieren Sie **Nach dem Erstellen starten** («Запустить после создания»), wenn er sofort starten soll. Das Aufgabenprotokoll zeigt Fortschritt und Ergebnis. Wenn auf dem Knoten noch keine Vorlagen liegen, können Sie im Formular eine aus dem Proxmox-Katalog herunterladen.
+
+## Verbindungen
+
+Wenn Sie einen Server mit selbstsigniertem Zertifikat hinzufügen, zeigt PVE Desk dessen SHA-256-Fingerabdruck an. Vergleichen Sie ihn vor dem Bestätigen mit dem Fingerabdruck auf dem Knoten. Der Client speichert den Fingerabdruck für jede Adresse separat und prüft ihn vor der Übertragung der Zugangsdaten. Wählen Sie nach einem Zertifikatswechsel auf dem Anmeldebildschirm **Server hinzufügen** («Добавить сервер»), geben Sie dieselbe Adresse ein und prüfen Sie den neuen Fingerabdruck.
+
+PVE Desk verwendet das Passwort zur Anmeldung. Um die Sitzung wiederherzustellen, speichert der Client ein verschlüsseltes Sitzungsticket für den ausgewählten Server in Ihrem Windows-Benutzerprofil. Wenn Sie sich unten links abmelden, wird das Ticket gelöscht und der Anmeldebildschirm erscheint. Dort können Sie oben einen gespeicherten Server auswählen oder einen weiteren hinzufügen.
+
+Unter **Verbindungen** («Подключения») verwalten Sie die Server und das Verhalten beim Schließen des Fensters.
+
+- Geben Sie beim Hinzufügen die Adresse ein und wählen Sie **Speichern** («Сохранить»). Der Server steht bei der nächsten Anmeldung zur Auswahl. Ihre aktuelle Sitzung bleibt aktiv.
+- Mit **Verbinden** («Подключиться») wechseln Sie zu einem anderen gespeicherten Server. PVE Desk beendet die aktuelle Sitzung und öffnet das Anmeldeformular für den ausgewählten Server.
+- Sie können eine Adresse ändern und das Zertifikat prüfen oder einen Server von diesem Computer entfernen. Ändern oder entfernen Sie den Server der aktuellen Sitzung, gelangen Sie zurück zur Anmeldung. Ist die alte Adresse nicht mehr erreichbar, wählen Sie **Server verwalten…** («Управление серверами…») in der Serverliste auf dem Anmeldebildschirm.
+- Beim Schließen des Fensters fragt PVE Desk standardmäßig, ob es in den Infobereich der Taskleiste minimiert oder beendet werden soll. Sie können hier eine feste Aktion wählen. Ein Klick auf das Symbol im Infobereich öffnet das Fenster wieder. Über das Symbolmenü können Sie die Anwendung beenden.
+
+## Aus dem Quellcode bauen
+
+Installieren Sie unter Windows Node.js 24 und npm. Führen Sie anschließend im Projektstamm diese Befehle aus.
+
+```powershell
+npm ci
+npm start
+```
+
+Mit `npm run dist` erstellen Sie das Installationsprogramm in `dist/` und die entpackte Anwendung in `dist/win-unpacked`. Für den ersten Start aus dem Quellcode und den ersten Build ist eine Internetverbindung erforderlich, um Electron und die Paketierungswerkzeuge herunterzuladen.
+
+## Lizenz
+
+Der Quellcode von PVE Desk steht unter der [MIT-Lizenz](../LICENSE). Für Electron, Lucide, Inter und morphdom gelten die jeweiligen Lizenzen. PVE Desk wird unabhängig vom Proxmox-Team entwickelt.
