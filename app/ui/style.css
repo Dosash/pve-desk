@@ -366,6 +366,14 @@ dialog::backdrop { background: #1a231fc2; }
 dialog h2 { font-size: 25px; overflow-wrap: anywhere; margin: 5px 0 9px; }
 dialog .eyebrow { color: var(--muted); font-size: 12px; }
 dialog p { font-size: 13px; line-height: 1.55; margin: 11px 0; }
+.vm-backups { background: #f4f6f3; border: 1px solid var(--line); border-radius: 7px; padding: 12px 14px; }
+.vm-backups h3 { margin: 0; font-size: 14px; }
+.vm-backups dl { margin: 4px 0 0; }
+.vm-backups dl > div { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); padding: 9px 0; }
+.vm-backups dl > div:last-child { border: 0; padding-bottom: 0; }
+.backup-attempt { display: grid; gap: 5px; justify-items: end; }
+.backup-attempt small, .backup-detail { color: var(--muted); font-weight: 400; }
+.backup-attempt .linkbtn { padding: 0; color: var(--focus); }
 .modal-actions { margin-top: 17px; gap: 8px; flex-wrap: wrap; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; overflow-y: auto; max-height: 240px; padding: 13px; color: #edf4ec; background: var(--graphite); border-radius: 5px; font-size: 12px; }
 #toast { position: fixed; z-index: 10; bottom: 20px; left: 50%; transform: translateX(-50%); max-width: 88vw; padding: 11px 16px; border-radius: 7px; color: #fff; background: var(--graphite); font-size: 13px; }

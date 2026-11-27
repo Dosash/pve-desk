@@ -146,6 +146,39 @@ async function login(server, username, password) {
 const nodePath = (name) => '/nodes/' + encodeURIComponent(name);
 const guestPath = (guest) => nodePath(guest.node) + '/' + guest.type + '/' + guest.vmid;
 
+async function latestVmBackup(session, guest) {
+  if (guest.type !== 'qemu') throw new Error(tr('Guest not found. Refresh the resource list.'));
+  const base = nodePath(guest.node) + '/storage';
+  const stores = await request(base + '?content=backup&enabled=1', session);
+  const online = stores.filter((store) => Number(store.active) === 1);
+  const results = await Promise.allSettled(online.map(({ storage }) =>
+    request(base + '/' + encodeURIComponent(storage) + '/content?content=backup&vmid=' + guest.vmid, session),
+  ));
+
+  let latest = null;
+  let incomplete = !online.length || online.length !== stores.length;
+  for (const [index, result] of results.entries()) {
+    if (result.status === 'rejected') {
+      if (result.reason.status === 401) throw result.reason;
+      incomplete = true;
+      continue;
+    }
+    for (const archive of result.value) {
+      if (Number(archive.vmid) !== Number(guest.vmid)) continue;
+      // A VMID can also have old container backups on the same storage.
+      const isVm = archive.subtype === 'qemu' || archive.format === 'pbs-vm' || archive.volid?.includes(':backup/vzdump-qemu-');
+      if (!isVm) continue;
+      const ctime = Number(archive.ctime);
+      if (!Number.isSafeInteger(ctime) || ctime <= 0) {
+        incomplete = true;
+        continue;
+      }
+      if (!latest || ctime > latest.ctime) latest = { ctime, storage: online[index].storage };
+    }
+  }
+  return { latest, incomplete };
+}
+
 const caches = new WeakMap();
 async function cachedRead(session, path, ttl) {
   let cache = caches.get(session);
@@ -231,4 +264,4 @@ async function snapshot(session, selectedNode, page = 'overview') {
   };
 }
 
-module.exports = { normalizeOrigin, inspectServer, trustedCertificate, request, login, snapshot, nodePath, guestPath };
+module.exports = { normalizeOrigin, inspectServer, trustedCertificate, request, login, snapshot, nodePath, guestPath, latestVmBackup };

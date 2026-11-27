@@ -16,6 +16,8 @@ contextBridge.exposeInMainWorld('desk', {
   logout: invoke('logout'),
   snapshot: invoke('snapshot'),
   guestStatus: invoke('guestStatus'),
+  latestVmBackup: invoke('latestVmBackup'),
+  vmBackupAttempt: invoke('vmBackupAttempt'),
   containerConfig: invoke('containerConfig'),
   containerInterfaces: invoke('containerInterfaces'),
   containerCreateOptions: invoke('containerCreateOptions'),

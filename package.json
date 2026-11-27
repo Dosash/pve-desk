@@ -1,7 +1,7 @@
 {
   "name": "pve-desk",
   "productName": "PVE Desk",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Настольный клиент для локального сервера Proxmox VE",
   "author": "PVE Desk",
   "license": "MIT",
@@ -14,6 +14,7 @@
   "private": true,
   "main": "app/main.cjs",
   "scripts": {
+    "test": "node --test",
     "assets": "node scripts/assets.cjs",
     "start": "npm run assets && electron .",
     "dist": "npm run assets && electron-builder --win nsis zip --x64 --publish never"
@@ -32,6 +33,7 @@
       "app/main.cjs",
       "app/preload.cjs",
       "app/proxmox.cjs",
+      "app/backup-attempt.cjs",
       "app/preferences.cjs",
       "app/language.cjs",
       "app/i18n/*",

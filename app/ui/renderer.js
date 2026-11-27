@@ -520,13 +520,48 @@ function watchDialog(head, read, loading = empty(tr('Loading data…'))) {
   }
   return sample();
 }
+const backupDate = (seconds) => new Date(seconds * 1000).toLocaleString(i18n.language, { dateStyle: 'medium', timeStyle: 'short' });
+function renderBackupAttempt(attempt) {
+  if (!attempt) return esc(tr('No entry for this VM in recent backup tasks'));
+  const styles = {
+    success: ['Successful', 'green'], error: ['Error', 'error'], warning: ['With warnings', 'amber'],
+    running: ['In progress', 'amber'], unknown: ['Unknown', ''],
+  };
+  const [label, color] = styles[attempt.state] || styles.unknown;
+  const started = tr('Job started {date}', { date: backupDate(attempt.starttime) });
+  return `<span class="pill ${color}"><i></i>${esc(tr(label))}</span>
+    <small>${esc(started)}</small>
+    ${attempt.detail ? `<span class="backup-detail">${esc(attempt.detail)}</span>` : ''}
+    <button type="button" class="linkbtn" data-task="${esc(attempt.upid)}" data-node="${esc(attempt.node)}">${esc(tr('Open task log'))} ${icon('chevron-right', 13)}</button>`;
+}
 function showGuest(id) {
   const initial = guests().find((x) => x.id === id);
   if (!initial) return;
   if (initial.type === 'lxc') return showContainer(initial);
+  let backup = tr('Loading data…');
+  let attempt = esc(backup);
+  let nextBackupRead = 0;
+  async function readBackup() {
+    nextBackupRead = Infinity;
+    await Promise.all([
+      call('latestVmBackup', id).then(({ latest, incomplete }) => {
+        if (latest) {
+          backup = backupDate(latest.ctime) + ' · ' + latest.storage;
+          if (incomplete) backup = tr('{backup} (partial data)', { backup });
+        } else {
+          backup = incomplete ? tr('Backup data unavailable') : tr('No backups found in accessible storage');
+        }
+      }).catch((error) => { backup = error.message; }),
+      call('vmBackupAttempt', id).then((result) => {
+        attempt = renderBackupAttempt(result);
+      }).catch((error) => { attempt = esc(error.message); }),
+    ]);
+    nextBackupRead = Date.now() + 60000;
+  }
   const heading = (g) =>
     `<div class="dialog-head"><div class="tile blue">${icon(g.type === 'lxc' ? 'box' : 'monitor', 22)}</div>${closeButton()}</div><div class="eyebrow">${guestType(g)} · ${g.vmid}</div><h2>${esc(guestName(g))}</h2>`;
   return watchDialog(heading(initial), async (current) => {
+    if (Date.now() >= nextBackupRead) void readBackup();
     const s = await call('guestStatus', id);
     if (!current()) return;
     const g = guests().find((x) => x.id === id) || initial;
@@ -541,7 +576,10 @@ function showGuest(id) {
         [tr('Memory'), tr('{used} of {total}', { used: bytes(s.mem), total: bytes(s.maxmem) })],
         [tr('Time running'), elapsed],
         [tr('Root disk'), bytes(s.maxdisk ?? g.maxdisk)],
-      ])}<div class="modal-actions">${guestActions(g, s.status)}</div>`,
+      ])}<section class="vm-backups"><h3>${tr('Backup')}</h3><dl>
+        <div><dt>${tr('Last backup')}</dt><dd>${esc(backup)}</dd></div>
+        <div><dt>${tr('Latest backup attempt')}</dt><dd class="backup-attempt">${attempt}</dd></div>
+      </dl></section><div class="modal-actions">${guestActions(g, s.status)}</div>`,
     );
     return intervalMs;
   });
@@ -684,8 +722,8 @@ document.addEventListener('click', async (e) => {
       return;
     }
     if (el.dataset.task !== undefined) {
-      const t = state.data.tasks.find((row) => row.upid === el.dataset.task);
-      if (t) return await taskDetail(t.node, t.upid);
+      const node = el.dataset.node || state.data.tasks.find((row) => row.upid === el.dataset.task)?.node;
+      if (node) return await taskDetail(node, el.dataset.task);
       return;
     }
     const { act, id, cmd } = el.dataset;

@@ -11,7 +11,7 @@ PVE Desk es un cliente de escritorio independiente para Proxmox VE en Windows x6
 ## Instalación
 
 1. Descarga el instalador de Windows (`PVE-Desk-Setup-<versión>-x64.exe`) o el ZIP portátil (`PVE-Desk-Portable-<versión>-x64.zip`) y el archivo `SHA256SUMS.txt` desde la [última versión](https://github.com/Dosash/pve-desk/releases/latest).
-2. Para verificar la descarga, ejecuta `Get-FileHash .\PVE-Desk-Setup-1.1.0-x64.exe -Algorithm SHA256` en PowerShell con el nombre del archivo que has descargado. Compara el resultado con la entrada correspondiente en `SHA256SUMS.txt`. El instalador de la versión 1.1.0 se distribuye sin firma digital.
+2. Para verificar la descarga, ejecuta `Get-FileHash .\PVE-Desk-Setup-1.2.0-x64.exe -Algorithm SHA256` en PowerShell con el nombre del archivo que has descargado. Compara el resultado con la entrada correspondiente en `SHA256SUMS.txt`. El instalador de la versión 1.2.0 se distribuye sin firma digital.
 3. Elige el idioma en el instalador. Para usar la versión portátil, extrae todo el ZIP en una carpeta con permiso de escritura y abre `PVE Desk.exe`. Elige tu idioma en el primer inicio. El perfil se guarda junto al ejecutable, en la carpeta `data/`. Al abrir la aplicación por primera vez, introduce el nombre de host o la dirección IP de tu nodo Proxmox VE. El puerto predeterminado es el 8006. También puedes indicar un puerto o introducir una URL HTTPS completa.
 4. Inicia sesión con tu cuenta de Proxmox. Si omites el dominio de autenticación, PVE Desk añade `@pam` al nombre de usuario. Para cuentas con segundo factor, utiliza la interfaz web de Proxmox.
 
@@ -22,6 +22,8 @@ PVE Desk es un cliente de escritorio independiente para Proxmox VE en Windows x6
 El resumen muestra las métricas del nodo, el uso de CPU y RAM durante la última hora, la ocupación del almacenamiento y los primeros cinco invitados. La aplicación consulta cada segundo la vista actual, los detalles del invitado que tengas abiertos y el registro de una tarea en curso. Cada consulta espera a que termine la anterior. Entre las actualizaciones del historial de Proxmox, el gráfico incorpora las mediciones más recientes. Si se pierde la conexión, la aplicación reintenta las consultas y vuelve al intervalo habitual cuando el nodo responde.
 
 En **Máquinas virtuales y contenedores** puedes ver todos los invitados. Busca por nombre o ID y abre la ficha de un invitado para iniciarlo, apagarlo de forma ordenada o reiniciarlo. Al confirmar la acción, se abre el registro de la tarea. **Abrir en Proxmox** abre el invitado en tu navegador predeterminado.
+
+La ficha de una VM QEMU muestra la última copia disponible y el resultado del último intento. Si la copia falla, puedes consultar los detalles en el registro de la tarea.
 
 ### Máquinas virtuales y contenedores
 

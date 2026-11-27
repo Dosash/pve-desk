@@ -24,6 +24,7 @@ jobs:
           $version = (Get-Content -Raw package.json | ConvertFrom-Json).version
           if ($env:GITHUB_REF -cne "refs/tags/v$version") { throw "Select the tag v$version to publish this release." }
       - run: npm ci
+      - run: npm test
       - run: npm run dist
       - name: Verify Windows packages
         shell: pwsh

@@ -6,6 +6,7 @@ const language = require('./language.cjs');
 const { tr } = language;
 const { pathToFileURL } = require('node:url');
 const api = require('./proxmox.cjs');
+const { latestBackupAttempt } = require('./backup-attempt.cjs');
 const { createOptions, createParams, downloadTemplate } = require('./create-container.cjs');
 const { openConsole, closeConsoles, updateConsoleTicket } = require('./console.cjs');
 
@@ -298,6 +299,8 @@ handle('snapshot', async (selected, page) => {
 handle('guestStatus', async (id) =>
   api.request(api.guestPath(findGuest(id)) + '/status/current', await active()),
 );
+handle('latestVmBackup', async (id) => api.latestVmBackup(await active(), findGuest(id)));
+handle('vmBackupAttempt', async (id) => latestBackupAttempt(await active(), findGuest(id)));
 handle('containerConfig', async (id) =>
   api.request(api.guestPath(findContainer(id)) + '/config', await active()),
 );
