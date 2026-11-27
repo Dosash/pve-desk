@@ -6,7 +6,7 @@ PVE Desk ist ein unabhängiger Desktop-Client für Proxmox VE unter Windows x64.
 
 [![Übersicht eines Beispielknotens mit CPU- und Speicherauslastung, Datenspeichern und Gästen](../docs/screenshots/overview.png)](GALLERY.de.md)
 
-[Alle 23 Screenshots ansehen](GALLERY.de.md). Serveradressen, Benutzerkonten, Messwerte und Protokolle in der Galerie sind frei erfunden.
+[Alle 24 Screenshots ansehen](GALLERY.de.md). Serveradressen, Benutzerkonten, Messwerte und Protokolle in der Galerie sind frei erfunden.
 
 ## Installation
 
@@ -14,6 +14,8 @@ PVE Desk ist ein unabhängiger Desktop-Client für Proxmox VE unter Windows x64.
 2. Um den Download zu prüfen, führen Sie in PowerShell `Get-FileHash .\PVE-Desk-Setup-1.1.0-x64.exe -Algorithm SHA256` mit dem tatsächlichen Dateinamen aus. Vergleichen Sie die Prüfsumme mit dem Eintrag in `SHA256SUMS.txt`. Das Installationsprogramm für Version 1.1.0 ist nicht digital signiert.
 3. Wählen Sie die Sprache im Installationsprogramm. Für die portable Version entpacken Sie das gesamte ZIP-Archiv in einen beschreibbaren Ordner und öffnen `PVE Desk.exe`. Wählen Sie beim ersten Start die Sprache. Das Profil liegt im Unterordner `data/` neben der Anwendung. Geben Sie beim ersten Start den Hostnamen oder die IP-Adresse Ihres Proxmox-VE-Knotens ein. Der Standardport ist 8006. Sie können auch einen Port angeben oder eine vollständige HTTPS-URL eingeben.
 4. Melden Sie sich mit Ihrem Proxmox-Konto an. Fehlt der Authentifizierungsrealm im Benutzernamen, ergänzt PVE Desk `@pam`. Für Konten mit Zwei-Faktor-Authentifizierung verwenden Sie die Proxmox-Weboberfläche.
+
+[![Fünf Sprachen zur Auswahl beim ersten Start der portablen Version](../docs/screenshots/de/portable-language.png)](../docs/screenshots/de/portable-language.png)
 
 ## Übersicht über Knoten und Gäste
 
@@ -46,6 +48,8 @@ Unter **Konfiguration** («Конфигурация») finden Sie die LXC-Parame
 Über **Container erstellen** («Создать контейнер») legen Sie einen neuen Container an. Wählen Sie eine Betriebssystemvorlage und einen Datenspeicher, geben Sie einen Hostnamen an und konfigurieren Sie Ressourcen und Netzwerk. PVE Desk schlägt eine freie ID vor und erstellt einen unprivilegierten LXC-Container. Aktivieren Sie **Nach dem Erstellen starten** («Запустить после создания»), wenn er sofort starten soll. Das Aufgabenprotokoll zeigt Fortschritt und Ergebnis. Wenn auf dem Knoten noch keine Vorlagen liegen, können Sie im Formular eine aus dem Proxmox-Katalog herunterladen.
 
 ## Einstellungen
+
+[![Einstellungen mit Sprachauswahl, gespeicherten Servern und aktueller Sitzung](../docs/screenshots/de/settings.png)](../docs/screenshots/de/settings.png)
 
 Wenn Sie einen Server mit selbstsigniertem Zertifikat hinzufügen, zeigt PVE Desk dessen SHA-256-Fingerabdruck an. Vergleichen Sie ihn vor dem Bestätigen mit dem Fingerabdruck auf dem Knoten. Der Client speichert den Fingerabdruck für jede Adresse separat und prüft ihn vor der Übertragung der Zugangsdaten. Wählen Sie nach einem Zertifikatswechsel auf dem Anmeldebildschirm **Server hinzufügen** («Добавить сервер»), geben Sie dieselbe Adresse ein und prüfen Sie den neuen Fingerabdruck.
 

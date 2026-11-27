@@ -6,7 +6,7 @@ PVE Desk es un cliente de escritorio independiente para Proxmox VE en Windows x6
 
 [![Resumen de un nodo de ejemplo con uso de CPU y memoria, almacenamiento y sistemas invitados](../docs/screenshots/overview.png)](GALLERY.es.md)
 
-[Ver las 23 capturas de pantalla](GALLERY.es.md). Las direcciones, cuentas, métricas y entradas del registro que aparecen en la galería son ficticias.
+[Ver las 24 capturas de pantalla](GALLERY.es.md). Las direcciones, cuentas, métricas y entradas del registro que aparecen en la galería son ficticias.
 
 ## Instalación
 
@@ -14,6 +14,8 @@ PVE Desk es un cliente de escritorio independiente para Proxmox VE en Windows x6
 2. Para verificar la descarga, ejecuta `Get-FileHash .\PVE-Desk-Setup-1.1.0-x64.exe -Algorithm SHA256` en PowerShell con el nombre del archivo que has descargado. Compara el resultado con la entrada correspondiente en `SHA256SUMS.txt`. El instalador de la versión 1.1.0 se distribuye sin firma digital.
 3. Elige el idioma en el instalador. Para usar la versión portátil, extrae todo el ZIP en una carpeta con permiso de escritura y abre `PVE Desk.exe`. Elige tu idioma en el primer inicio. El perfil se guarda junto al ejecutable, en la carpeta `data/`. Al abrir la aplicación por primera vez, introduce el nombre de host o la dirección IP de tu nodo Proxmox VE. El puerto predeterminado es el 8006. También puedes indicar un puerto o introducir una URL HTTPS completa.
 4. Inicia sesión con tu cuenta de Proxmox. Si omites el dominio de autenticación, PVE Desk añade `@pam` al nombre de usuario. Para cuentas con segundo factor, utiliza la interfaz web de Proxmox.
+
+[![Cinco idiomas disponibles en el primer inicio de la versión portátil](../docs/screenshots/es/portable-language.png)](../docs/screenshots/es/portable-language.png)
 
 ## Resumen del nodo y de los sistemas invitados
 
@@ -46,6 +48,8 @@ En **Configuración** («Конфигурация») aparecen los parámetros LX
 Para crear un contenedor, pulsa **Crear contenedor** («Создать контейнер»). Selecciona una plantilla de sistema operativo y el almacenamiento, introduce un nombre de host y configura los recursos y la red. PVE Desk propone un ID libre y crea un contenedor LXC sin privilegios. Marca **Iniciar tras la creación** («Запустить после создания») para arrancarlo de inmediato. El registro de la tarea muestra el progreso y el resultado. Si el nodo aún no tiene plantillas, el formulario ofrece descargar una del catálogo de Proxmox.
 
 ## Configuración
+
+[![Configuración con el selector de idioma, los servidores guardados y la sesión actual](../docs/screenshots/es/settings.png)](../docs/screenshots/es/settings.png)
 
 Al añadir un servidor con un certificado autofirmado, PVE Desk muestra su huella digital SHA-256. Compárala con la huella del nodo antes de confirmar. El cliente guarda la huella por separado para cada dirección y la verifica antes de enviar las credenciales. Si cambia el certificado, selecciona **Añadir servidor** («Добавить сервер») en la pantalla de inicio de sesión, introduce la misma dirección y verifica la nueva huella.
 

@@ -1,10 +1,20 @@
-# PVE Desk 1.0.9 – Screenshot-Galerie
+# PVE Desk 1.1.0 – Screenshot-Galerie
 
 [English](../docs/screenshots/README.md) · [Русский](GALLERY.ru.md) · **Deutsch** · [Español](GALLERY.es.md) · [简体中文](GALLERY.zh-CN.md)
 
 [Projektübersicht](README.de.md)
 
-Alle 23 Screenshots zeigen fiktive Daten. Der Knoten `demo-node-01`, das Konto `demo@pve`, die Adressen, der Zertifikatsfingerabdruck, die Messwerte und die Protokolleinträge wurden für diese Galerie erstellt. Auch die Ausgabe der Webkonsole ist simuliert. Klicken Sie auf einen Screenshot, um ihn in Originalgröße zu öffnen.
+Alle 24 Screenshots zeigen fiktive Daten. Der Knoten `demo-node-01`, das Konto `demo@pve`, die Adressen, der Zertifikatsfingerabdruck, die Messwerte und die Protokolleinträge wurden für diese Galerie erstellt. Auch die Ausgabe der Webkonsole ist simuliert. Klicken Sie auf einen Screenshot, um ihn in Originalgröße zu öffnen.
+
+## Erster Start und Anmeldung
+
+Wählen Sie beim ersten Start der portablen Version die Sprache der Benutzeroberfläche.
+
+[![Fünf Sprachen zur Auswahl beim ersten Start der portablen Version](../docs/screenshots/de/portable-language.png)](../docs/screenshots/de/portable-language.png)
+
+| Ersten Server hinzufügen | Anmeldung bei einem gespeicherten Server |
+| --- | --- |
+| [![Eingabe der Serveradresse beim ersten Start](../docs/screenshots/first-run.png)](../docs/screenshots/first-run.png) | [![Anmeldeformular mit einem Demokonto](../docs/screenshots/login.png)](../docs/screenshots/login.png) |
 
 ## Knotenübersicht
 
@@ -46,18 +56,12 @@ Alle 23 Screenshots zeigen fiktive Daten. Der Knoten `demo-node-01`, das Konto `
 | --- | --- |
 | [![Aufgaben des Knotens mit Startzeit und Ergebnis](../docs/screenshots/tasks.png)](../docs/screenshots/tasks.png) | [![Protokollausgabe beim Start eines Containers](../docs/screenshots/task-detail.png)](../docs/screenshots/task-detail.png) |
 
-## Verbindungen
+## Einstellungen
 
-[![Gespeicherte Server und Einstellungen der aktuellen Verbindung](../docs/screenshots/connections.png)](../docs/screenshots/connections.png)
+[![Einstellungen mit Sprachauswahl, gespeicherten Servern und aktueller Sitzung](../docs/screenshots/de/settings.png)](../docs/screenshots/de/settings.png)
 
 | Server hinzufügen | Serveradresse ändern |
 | --- | --- |
 | [![Adressfeld für einen neuen Server](../docs/screenshots/connection-add.png)](../docs/screenshots/connection-add.png) | [![Ändern der Adresse eines gespeicherten Servers](../docs/screenshots/connection-edit.png)](../docs/screenshots/connection-edit.png) |
-
-### Erster Start und Anmeldung
-
-| Erster Start | Anmeldung bei einem gespeicherten Server |
-| --- | --- |
-| [![Eingabe der Serveradresse beim ersten Start](../docs/screenshots/first-run.png)](../docs/screenshots/first-run.png) | [![Anmeldeformular mit einem Demokonto](../docs/screenshots/login.png)](../docs/screenshots/login.png) |
 
 [![Verwaltung gespeicherter Server vor der Anmeldung](../docs/screenshots/server-manager.png)](../docs/screenshots/server-manager.png)

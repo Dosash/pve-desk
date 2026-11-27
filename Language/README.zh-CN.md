@@ -6,7 +6,7 @@ PVE Desk 是一款独立开发的 Proxmox VE 桌面客户端，适用于 Windows
 
 [![演示节点概览，显示 CPU 和内存使用率、存储空间以及虚拟机和容器](../docs/screenshots/overview.png)](GALLERY.zh-CN.md)
 
-[查看全部 23 张截图](GALLERY.zh-CN.md)。图中的服务器地址、账号、性能指标和任务日志均为虚构的演示数据。
+[查看全部 24 张截图](GALLERY.zh-CN.md)。图中的服务器地址、账号、性能指标和任务日志均为虚构的演示数据。
 
 ## 安装
 
@@ -14,6 +14,8 @@ PVE Desk 是一款独立开发的 Proxmox VE 桌面客户端，适用于 Windows
 2. 如需校验下载文件，在 PowerShell 中运行 `Get-FileHash .\PVE-Desk-Setup-1.1.0-x64.exe -Algorithm SHA256`，将文件名换成实际下载的名称。将输出结果与 `SHA256SUMS.txt` 中对应的值进行比较。1.1.0 版安装程序没有数字签名。
 3. 安装时可选择语言。如需使用便携版，请将整个 ZIP 解压到可写文件夹，打开 `PVE Desk.exe`，然后在首次启动时选择语言。便携版将用户配置保存在应用旁的 `data/` 文件夹中。首次打开应用时，输入 Proxmox VE 节点的主机名或 IP 地址，默认端口为 8006。也可以指定端口，或输入完整的 HTTPS URL。
 4. 使用 Proxmox 账号登录。如果用户名中没有指定认证域，PVE Desk 会自动补上 `@pam`。需要双因素认证的账号请使用 Proxmox 网页界面登录。
+
+[![便携版首次启动时显示五种界面语言](../docs/screenshots/zh-CN/portable-language.png)](../docs/screenshots/zh-CN/portable-language.png)
 
 ## 节点与来宾概览
 
@@ -46,6 +48,8 @@ PVE Desk 是一款独立开发的 Proxmox VE 桌面客户端，适用于 Windows
 要创建容器，请点击**创建容器**（«Создать контейнер»）。选择操作系统模板和存储，输入主机名并配置资源和网络。PVE Desk 会建议一个可用 ID，并创建非特权 LXC 容器。勾选**创建后启动**（«Запустить после создания»）可立即启动容器。任务日志会显示进度和结果。如果节点上还没有模板，可以直接在表单中从 Proxmox 模板目录下载。
 
 ## 设置
+
+[![设置页显示界面语言、已保存的服务器和当前会话](../docs/screenshots/zh-CN/settings.png)](../docs/screenshots/zh-CN/settings.png)
 
 添加使用自签名证书的服务器时，PVE Desk 会显示证书的 SHA-256 指纹。确认前请与节点上的证书指纹核对。客户端会为每个地址单独保存指纹，并在发送凭据前进行验证。更换证书后，请在登录页选择**添加服务器**（«Добавить сервер»），输入原地址并核对新指纹。
 

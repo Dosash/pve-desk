@@ -1,10 +1,20 @@
-# Интерфейс PVE Desk 1.0.9
+# Интерфейс PVE Desk 1.1.0
 
 [English](../docs/screenshots/README.md) · **Русский** · [Deutsch](GALLERY.de.md) · [Español](GALLERY.es.md) · [简体中文](GALLERY.zh-CN.md)
 
 [О проекте](README.ru.md)
 
-Все 23 снимка сделаны на вымышленных данных. Узел `demo-node-01`, учётная запись `demo@pve`, адреса, отпечаток сертификата, показатели нагрузки и записи журналов заданы специально для галереи. Вывод веб-консоли также смоделирован. Щёлкните по изображению, чтобы открыть его в исходном размере.
+Все 24 снимка сделаны на вымышленных данных. Узел `demo-node-01`, учётная запись `demo@pve`, адреса, отпечаток сертификата, показатели нагрузки и записи журналов заданы специально для галереи. Вывод веб-консоли также смоделирован. Щёлкните по изображению, чтобы открыть его в исходном размере.
+
+## Первый запуск и вход
+
+При первом запуске портативной версии выберите язык интерфейса.
+
+[![Первый запуск портативной версии с выбором одного из пяти языков](../docs/screenshots/portable-language.png)](../docs/screenshots/portable-language.png)
+
+| Добавление первого сервера | Вход на выбранный сервер |
+| --- | --- |
+| [![Выбор адреса при первом запуске](../docs/screenshots/first-run.png)](../docs/screenshots/first-run.png) | [![Форма входа с демонстрационной учётной записью](../docs/screenshots/login.png)](../docs/screenshots/login.png) |
 
 ## Обзор узла
 
@@ -46,18 +56,12 @@
 | --- | --- |
 | [![Журнал задач](../docs/screenshots/tasks.png)](../docs/screenshots/tasks.png) | [![Вывод операции запуска контейнера](../docs/screenshots/task-detail.png)](../docs/screenshots/task-detail.png) |
 
-## Подключения
+## Настройки
 
-[![Сохранённые серверы и параметры текущего подключения](../docs/screenshots/connections.png)](../docs/screenshots/connections.png)
+[![Настройки с выбором языка интерфейса, сохранёнными серверами и текущим сеансом](../docs/screenshots/connections.png)](../docs/screenshots/connections.png)
 
 | Добавление сервера | Изменение адреса |
 | --- | --- |
 | [![Адрес нового сервера](../docs/screenshots/connection-add.png)](../docs/screenshots/connection-add.png) | [![Изменение адреса сервера](../docs/screenshots/connection-edit.png)](../docs/screenshots/connection-edit.png) |
-
-### Первый запуск и вход
-
-| Первый запуск | Вход на выбранный сервер |
-| --- | --- |
-| [![Выбор адреса при первом запуске](../docs/screenshots/first-run.png)](../docs/screenshots/first-run.png) | [![Форма входа с демонстрационной учётной записью](../docs/screenshots/login.png)](../docs/screenshots/login.png) |
 
 [![Управление сохранёнными серверами до входа в учётную запись](../docs/screenshots/server-manager.png)](../docs/screenshots/server-manager.png)

@@ -6,7 +6,7 @@ PVE Desk is an independent Windows x64 desktop client for Proxmox VE. You can mo
 
 [![Demo node overview with CPU and memory usage, storage and guests](docs/screenshots/overview.png)](docs/screenshots/README.md)
 
-[View all 23 screenshots](docs/screenshots/README.md). Server addresses, accounts, metrics and logs in the gallery are fictional.
+[View all 24 screenshots](docs/screenshots/README.md). Server addresses, accounts, metrics and logs in the gallery are fictional.
 
 ## Installation
 
@@ -14,6 +14,8 @@ PVE Desk is an independent Windows x64 desktop client for Proxmox VE. You can mo
 2. To verify the download, run `Get-FileHash .\PVE-Desk-Setup-1.1.0-x64.exe -Algorithm SHA256` in PowerShell, using the name of the file you downloaded. Compare the result with the entry in `SHA256SUMS.txt`. The version 1.1.0 installer is unsigned.
 3. Choose your language in the installer. For the portable version, extract the entire ZIP to a writable folder, run `PVE Desk.exe`, and choose a language on first launch. The portable version keeps its profile in the adjacent `data/` folder. On first launch, enter the hostname or IP address of your Proxmox VE node. The default port is 8006. You can also specify a port or enter a full HTTPS URL.
 4. Sign in with your Proxmox account. If you omit the authentication realm, PVE Desk appends `@pam`. For accounts that require a second factor, use the Proxmox web interface.
+
+[![Five language choices on the portable app’s first launch](docs/screenshots/en/portable-language.png)](docs/screenshots/en/portable-language.png)
 
 ## Node and guest overview
 
@@ -46,6 +48,8 @@ In **VMs and containers**, choose **Containers** («Контейнеры») and 
 To create a container, choose **Create container** («Создать контейнер»). Select an OS template and storage, then enter a hostname, allocate resources and configure networking. PVE Desk suggests an available ID and creates an unprivileged LXC container. Select **Start after creation** («Запустить после создания») to boot it immediately. The task log shows progress and the result. If the node has no OS templates, the form offers to download one from the Proxmox catalog.
 
 ## Settings
+
+[![Settings with the interface language selector, saved servers and current session](docs/screenshots/en/settings.png)](docs/screenshots/en/settings.png)
 
 When you add a server with a self-signed certificate, PVE Desk displays its SHA-256 fingerprint. Compare it with the fingerprint on the node before confirming. The app saves a fingerprint for each address and checks it before sending credentials. After a certificate change, choose **Add server** («Добавить сервер») on the sign-in screen, enter the same address and verify the new fingerprint.
 

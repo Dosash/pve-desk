@@ -1,10 +1,20 @@
-# PVE Desk 1.0.9 screenshot gallery
+# PVE Desk 1.1.0 screenshot gallery
 
 **English** · [Русский](../../Language/GALLERY.ru.md) · [Deutsch](../../Language/GALLERY.de.md) · [Español](../../Language/GALLERY.es.md) · [简体中文](../../Language/GALLERY.zh-CN.md)
 
 [Project README](../../README.md)
 
-All 23 screenshots use fictional data. The node `demo-node-01`, the account `demo@pve`, the addresses, certificate fingerprint, metrics and log entries were created for this gallery. The web console shows simulated output. Click any screenshot to see it at full size.
+All 24 screenshots use fictional data. The node `demo-node-01`, the account `demo@pve`, the addresses, certificate fingerprint, metrics and log entries were created for this gallery. The web console shows simulated output. Click any screenshot to see it at full size.
+
+## First launch and sign-in
+
+Choose the interface language when the portable app starts for the first time.
+
+[![Five language choices on the portable app’s first launch](en/portable-language.png)](en/portable-language.png)
+
+| Adding the first server | Sign in to a saved server |
+| --- | --- |
+| [![Entering a server address on first launch](first-run.png)](first-run.png) | [![Sign-in form with a demo account](login.png)](login.png) |
 
 ## Node overview
 
@@ -46,18 +56,12 @@ All 23 screenshots use fictional data. The node `demo-node-01`, the account `dem
 | --- | --- |
 | [![Node tasks with start times and results](tasks.png)](tasks.png) | [![Log output from starting a container](task-detail.png)](task-detail.png) |
 
-## Connections
+## Settings
 
-[![Saved servers and current connection settings](connections.png)](connections.png)
+[![Settings with the interface language selector, saved servers and current session](en/settings.png)](en/settings.png)
 
 | Add a server | Change a server address |
 | --- | --- |
 | [![Address field for a new server](connection-add.png)](connection-add.png) | [![Editing a saved server address](connection-edit.png)](connection-edit.png) |
-
-### First launch and sign-in
-
-| First launch | Sign in to a saved server |
-| --- | --- |
-| [![Entering a server address on first launch](first-run.png)](first-run.png) | [![Sign-in form with a demo account](login.png)](login.png) |
 
 [![Managing saved servers before signing in](server-manager.png)](server-manager.png)

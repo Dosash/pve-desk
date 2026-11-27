@@ -1,10 +1,20 @@
-# Galería de capturas de PVE Desk 1.0.9
+# Galería de capturas de PVE Desk 1.1.0
 
 [English](../docs/screenshots/README.md) · [Русский](GALLERY.ru.md) · [Deutsch](GALLERY.de.md) · **Español** · [简体中文](GALLERY.zh-CN.md)
 
 [Guía del proyecto](README.es.md)
 
-Las 23 capturas muestran datos ficticios. El nodo `demo-node-01`, la cuenta `demo@pve`, las direcciones, la huella del certificado, las métricas y las entradas del registro se crearon para esta galería. La salida de la consola web también es simulada. Haz clic en una captura para verla a tamaño completo.
+Las 24 capturas muestran datos ficticios. El nodo `demo-node-01`, la cuenta `demo@pve`, las direcciones, la huella del certificado, las métricas y las entradas del registro se crearon para esta galería. La salida de la consola web también es simulada. Haz clic en una captura para verla a tamaño completo.
+
+## Primer inicio y acceso
+
+Elige el idioma de la interfaz al abrir la versión portátil por primera vez.
+
+[![Cinco idiomas disponibles en el primer inicio de la versión portátil](../docs/screenshots/es/portable-language.png)](../docs/screenshots/es/portable-language.png)
+
+| Añadir el primer servidor | Acceso a un servidor guardado |
+| --- | --- |
+| [![Introducción de la dirección del servidor en el primer inicio](../docs/screenshots/first-run.png)](../docs/screenshots/first-run.png) | [![Formulario de acceso con una cuenta de demostración](../docs/screenshots/login.png)](../docs/screenshots/login.png) |
 
 ## Resumen del nodo
 
@@ -46,18 +56,12 @@ Las 23 capturas muestran datos ficticios. El nodo `demo-node-01`, la cuenta `dem
 | --- | --- |
 | [![Tareas del nodo con la hora de inicio y el resultado](../docs/screenshots/tasks.png)](../docs/screenshots/tasks.png) | [![Registro del arranque de un contenedor](../docs/screenshots/task-detail.png)](../docs/screenshots/task-detail.png) |
 
-## Conexiones
+## Configuración
 
-[![Servidores guardados y parámetros de la conexión actual](../docs/screenshots/connections.png)](../docs/screenshots/connections.png)
+[![Configuración con el selector de idioma, los servidores guardados y la sesión actual](../docs/screenshots/es/settings.png)](../docs/screenshots/es/settings.png)
 
 | Añadir un servidor | Cambiar la dirección de un servidor |
 | --- | --- |
 | [![Campo de dirección de un servidor nuevo](../docs/screenshots/connection-add.png)](../docs/screenshots/connection-add.png) | [![Edición de la dirección de un servidor guardado](../docs/screenshots/connection-edit.png)](../docs/screenshots/connection-edit.png) |
-
-### Primer inicio y acceso
-
-| Primer inicio | Acceso a un servidor guardado |
-| --- | --- |
-| [![Introducción de la dirección del servidor en el primer inicio](../docs/screenshots/first-run.png)](../docs/screenshots/first-run.png) | [![Formulario de acceso con una cuenta de demostración](../docs/screenshots/login.png)](../docs/screenshots/login.png) |
 
 [![Gestión de servidores guardados antes de iniciar sesión](../docs/screenshots/server-manager.png)](../docs/screenshots/server-manager.png)
