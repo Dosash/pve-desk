@@ -1,59 +1,63 @@
-# Интерфейс PVE Desk 1.0.9
+# PVE Desk 1.0.9 screenshot gallery
 
-Все 23 снимка сделаны на вымышленных данных. Узел `demo-node-01`, учётная запись `demo@pve`, адреса, отпечаток сертификата, показатели нагрузки и записи журналов заданы специально для галереи. Вывод веб-консоли также смоделирован. Щёлкните по изображению, чтобы открыть его в исходном размере.
+**English** · [Русский](../../Language/GALLERY.ru.md) · [Deutsch](../../Language/GALLERY.de.md) · [Español](../../Language/GALLERY.es.md) · [简体中文](../../Language/GALLERY.zh-CN.md)
 
-## Обзор узла
+[Project README](../../README.md)
 
-[![Обзор узла, часовой график нагрузки, хранилища и список гостей](overview.png)](overview.png)
+All 23 screenshots use fictional data. The node `demo-node-01`, the account `demo@pve`, the addresses, certificate fingerprint, metrics and log entries were created for this gallery. The web console shows simulated output. Click any screenshot to see it at full size.
 
-## VM и контейнеры
+## Node overview
 
-[![Список виртуальных машин и контейнеров](guests.png)](guests.png)
+[![Node overview with an hour of CPU and memory usage, storage and guests](overview.png)](overview.png)
 
-| Фильтр виртуальных машин | Фильтр контейнеров |
+## VMs and containers
+
+[![List of virtual machines and containers](guests.png)](guests.png)
+
+| Virtual machines only | Containers only |
 | --- | --- |
-| [![Список виртуальных машин](filter-qemu.png)](filter-qemu.png) | [![Список контейнеров](filter-lxc.png)](filter-lxc.png) |
-| **Карточка VM** | **Подтверждение перезагрузки** |
-| [![Ресурсы виртуальной машины](vm-detail.png)](vm-detail.png) | [![Подтверждение перезагрузки виртуальной машины](vm-power.png)](vm-power.png) |
+| [![Guest list filtered to virtual machines](filter-qemu.png)](filter-qemu.png) | [![Guest list filtered to containers](filter-lxc.png)](filter-lxc.png) |
+| **VM details** | **Reboot confirmation** |
+| [![Resource usage and uptime for a virtual machine](vm-detail.png)](vm-detail.png) | [![Confirmation dialog before rebooting a virtual machine](vm-power.png)](vm-power.png) |
 
-### Карточка контейнера LXC
+### LXC container details
 
-| Обзор ресурсов и системы | Сетевые интерфейсы и адреса |
+| Resources and system information | Network interfaces and addresses |
 | --- | --- |
-| [![Обзор контейнера](lxc-overview.png)](lxc-overview.png) | [![Сеть контейнера](lxc-network.png)](lxc-network.png) |
-| **Конфигурация LXC** | **Показатели Proxmox** |
-| [![Параметры LXC](lxc-config.png)](lxc-config.png) | [![Показатели контейнера](lxc-metrics.png)](lxc-metrics.png) |
-| **Редактирование примечания** | **Веб-консоль с примером вывода** |
-| [![Редактор примечания](lxc-note.png)](lxc-note.png) | [![Смоделированный вывод терминала контейнера](lxc-terminal.png)](lxc-terminal.png) |
+| [![LXC overview with notes and resource usage](lxc-overview.png)](lxc-overview.png) | [![Container interfaces, IP addresses and network settings](lxc-network.png)](lxc-network.png) |
+| **LXC configuration** | **Proxmox metrics** |
+| [![Configuration parameters for the container](lxc-config.png)](lxc-config.png) | [![Metrics reported by Proxmox for the container](lxc-metrics.png)](lxc-metrics.png) |
+| **Edit notes** | **Web console with sample output** |
+| [![Container notes editor](lxc-note.png)](lxc-note.png) | [![Simulated output in the container terminal](lxc-terminal.png)](lxc-terminal.png) |
 
-### Создание контейнера
+### Create a container
 
-| Параметры нового контейнера | Загрузка шаблона ОС |
+| New container settings | Download an OS template |
 | --- | --- |
-| [![Создание контейнера из шаблона](lxc-create.png)](lxc-create.png) | [![Каталог шаблонов ОС](lxc-templates.png)](lxc-templates.png) |
+| [![Form for creating a container from a template](lxc-create.png)](lxc-create.png) | [![OS template catalog](lxc-templates.png)](lxc-templates.png) |
 
-## Хранилища
+## Storage
 
-[![Типы хранилищ, доступность и заполнение](storage.png)](storage.png)
+[![Storage types, availability and space used](storage.png)](storage.png)
 
-## Журнал задач
+## Task log
 
-| Операции на узле | Журнал выбранной операции |
+| Tasks on the node | Selected task log |
 | --- | --- |
-| [![Журнал задач](tasks.png)](tasks.png) | [![Вывод операции запуска контейнера](task-detail.png)](task-detail.png) |
+| [![Node tasks with start times and results](tasks.png)](tasks.png) | [![Log output from starting a container](task-detail.png)](task-detail.png) |
 
-## Подключения
+## Connections
 
-[![Сохранённые серверы и параметры текущего подключения](connections.png)](connections.png)
+[![Saved servers and current connection settings](connections.png)](connections.png)
 
-| Добавление сервера | Изменение адреса |
+| Add a server | Change a server address |
 | --- | --- |
-| [![Адрес нового сервера](connection-add.png)](connection-add.png) | [![Изменение адреса сервера](connection-edit.png)](connection-edit.png) |
+| [![Address field for a new server](connection-add.png)](connection-add.png) | [![Editing a saved server address](connection-edit.png)](connection-edit.png) |
 
-### Первый запуск и вход
+### First launch and sign-in
 
-| Первый запуск | Вход на выбранный сервер |
+| First launch | Sign in to a saved server |
 | --- | --- |
-| [![Выбор адреса при первом запуске](first-run.png)](first-run.png) | [![Форма входа с демонстрационной учётной записью](login.png)](login.png) |
+| [![Entering a server address on first launch](first-run.png)](first-run.png) | [![Sign-in form with a demo account](login.png)](login.png) |
 
-[![Управление сохранёнными серверами до входа в учётную запись](server-manager.png)](server-manager.png)
+[![Managing saved servers before signing in](server-manager.png)](server-manager.png)

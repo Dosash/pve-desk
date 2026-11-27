@@ -1,0 +1,63 @@
+# PVE Desk 1.0.9 截图集
+
+[English](../docs/screenshots/README.md) · [Русский](GALLERY.ru.md) · [Deutsch](GALLERY.de.md) · [Español](GALLERY.es.md) · **简体中文**
+
+[项目说明](README.zh-CN.md)
+
+全部 23 张截图均使用虚构数据。节点 `demo-node-01`、账号 `demo@pve`、服务器地址、证书指纹、性能指标和日志条目均为本图集专门生成。网页控制台中的输出也是模拟的。点击截图可查看原图。
+
+## 节点概览
+
+[![节点概览，显示过去一小时的 CPU 和内存使用率、存储和来宾列表](../docs/screenshots/overview.png)](../docs/screenshots/overview.png)
+
+## 虚拟机与容器
+
+[![虚拟机和容器列表](../docs/screenshots/guests.png)](../docs/screenshots/guests.png)
+
+| 仅显示虚拟机 | 仅显示容器 |
+| --- | --- |
+| [![按虚拟机筛选的来宾列表](../docs/screenshots/filter-qemu.png)](../docs/screenshots/filter-qemu.png) | [![按容器筛选的来宾列表](../docs/screenshots/filter-lxc.png)](../docs/screenshots/filter-lxc.png) |
+| **虚拟机详情** | **确认重启** |
+| [![虚拟机的资源使用情况和运行时间](../docs/screenshots/vm-detail.png)](../docs/screenshots/vm-detail.png) | [![重启虚拟机前的确认对话框](../docs/screenshots/vm-power.png)](../docs/screenshots/vm-power.png) |
+
+### LXC 容器详情
+
+| 资源与系统信息 | 网络接口与地址 |
+| --- | --- |
+| [![容器概览，显示备注和资源使用情况](../docs/screenshots/lxc-overview.png)](../docs/screenshots/lxc-overview.png) | [![容器的网络接口、IP 地址和网络设置](../docs/screenshots/lxc-network.png)](../docs/screenshots/lxc-network.png) |
+| **LXC 配置** | **Proxmox 指标** |
+| [![容器的 LXC 配置参数](../docs/screenshots/lxc-config.png)](../docs/screenshots/lxc-config.png) | [![Proxmox 报告的容器指标](../docs/screenshots/lxc-metrics.png)](../docs/screenshots/lxc-metrics.png) |
+| **编辑备注** | **网页控制台示例输出** |
+| [![容器备注编辑器](../docs/screenshots/lxc-note.png)](../docs/screenshots/lxc-note.png) | [![容器终端中的模拟输出](../docs/screenshots/lxc-terminal.png)](../docs/screenshots/lxc-terminal.png) |
+
+### 创建容器
+
+| 新容器设置 | 下载操作系统模板 |
+| --- | --- |
+| [![从模板创建容器的表单](../docs/screenshots/lxc-create.png)](../docs/screenshots/lxc-create.png) | [![操作系统模板目录](../docs/screenshots/lxc-templates.png)](../docs/screenshots/lxc-templates.png) |
+
+## 存储
+
+[![存储类型、可用状态和空间占用情况](../docs/screenshots/storage.png)](../docs/screenshots/storage.png)
+
+## 任务日志
+
+| 节点上的任务 | 所选任务的日志 |
+| --- | --- |
+| [![节点任务列表，显示开始时间和结果](../docs/screenshots/tasks.png)](../docs/screenshots/tasks.png) | [![启动容器时的日志输出](../docs/screenshots/task-detail.png)](../docs/screenshots/task-detail.png) |
+
+## 连接
+
+[![已保存的服务器和当前连接设置](../docs/screenshots/connections.png)](../docs/screenshots/connections.png)
+
+| 添加服务器 | 更改服务器地址 |
+| --- | --- |
+| [![新服务器的地址输入框](../docs/screenshots/connection-add.png)](../docs/screenshots/connection-add.png) | [![修改已保存服务器的地址](../docs/screenshots/connection-edit.png)](../docs/screenshots/connection-edit.png) |
+
+### 首次启动与登录
+
+| 首次启动 | 登录已保存的服务器 |
+| --- | --- |
+| [![首次启动时输入服务器地址](../docs/screenshots/first-run.png)](../docs/screenshots/first-run.png) | [![使用演示账号的登录表单](../docs/screenshots/login.png)](../docs/screenshots/login.png) |
+
+[![登录前管理已保存的服务器](../docs/screenshots/server-manager.png)](../docs/screenshots/server-manager.png)

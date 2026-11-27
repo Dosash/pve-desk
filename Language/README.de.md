@@ -4,9 +4,9 @@
 
 PVE Desk ist ein unabhängiger Desktop-Client für Proxmox VE unter Windows x64. In einem Fenster können Sie die Auslastung eines Knotens überwachen, virtuelle Maschinen verwalten und LXC-Container erstellen. Die Benutzeroberfläche ist auf Russisch.
 
-[![Übersicht eines Beispielknotens mit CPU- und Speicherauslastung, Datenspeichern und Gästen](../docs/screenshots/overview.png)](../docs/screenshots/README.md)
+[![Übersicht eines Beispielknotens mit CPU- und Speicherauslastung, Datenspeichern und Gästen](../docs/screenshots/overview.png)](GALLERY.de.md)
 
-[Alle 23 Screenshots ansehen](../docs/screenshots/README.md). Serveradressen, Benutzerkonten, Messwerte und Protokolle in der Galerie sind frei erfunden.
+[Alle 23 Screenshots ansehen](GALLERY.de.md). Serveradressen, Benutzerkonten, Messwerte und Protokolle in der Galerie sind frei erfunden.
 
 ## Installation
 

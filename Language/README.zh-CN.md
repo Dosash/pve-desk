@@ -4,9 +4,9 @@
 
 PVE Desk 是一款独立开发的 Proxmox VE 桌面客户端，适用于 Windows x64。你可以在同一个窗口中监控节点负载、管理虚拟机和创建 LXC 容器。应用界面使用俄语，以下操作说明保留了主要按钮的俄语名称，方便对照。
 
-[![演示节点概览，显示 CPU 和内存使用率、存储空间以及虚拟机和容器](../docs/screenshots/overview.png)](../docs/screenshots/README.md)
+[![演示节点概览，显示 CPU 和内存使用率、存储空间以及虚拟机和容器](../docs/screenshots/overview.png)](GALLERY.zh-CN.md)
 
-[查看全部 23 张截图](../docs/screenshots/README.md)。图中的服务器地址、账号、性能指标和任务日志均为虚构的演示数据。
+[查看全部 23 张截图](GALLERY.zh-CN.md)。图中的服务器地址、账号、性能指标和任务日志均为虚构的演示数据。
 
 ## 安装
 
