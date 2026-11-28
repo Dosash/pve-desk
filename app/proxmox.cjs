@@ -146,37 +146,54 @@ async function login(server, username, password) {
 const nodePath = (name) => '/nodes/' + encodeURIComponent(name);
 const guestPath = (guest) => nodePath(guest.node) + '/' + guest.type + '/' + guest.vmid;
 
-async function latestVmBackup(session, guest) {
-  if (guest.type !== 'qemu') throw new Error(tr('Guest not found. Refresh the resource list.'));
-  const base = nodePath(guest.node) + '/storage';
+function archiveGuestType(archive) {
+  if (archive.subtype === 'qemu' || archive.subtype === 'lxc') return archive.subtype;
+  if (archive.format === 'pbs-vm') return 'qemu';
+  if (archive.format === 'pbs-ct') return 'lxc';
+  return /:backup\/vzdump-(qemu|lxc)-/.exec(archive.volid)?.[1];
+}
+
+async function latestGuestArchives(session, node, guests, vmid) {
+  const base = nodePath(node) + '/storage';
   const stores = await request(base + '?content=backup&enabled=1', session);
   const online = stores.filter((store) => Number(store.active) === 1);
+  const query = vmid === undefined ? '' : '&vmid=' + encodeURIComponent(vmid);
   const results = await Promise.allSettled(online.map(({ storage }) =>
-    request(base + '/' + encodeURIComponent(storage) + '/content?content=backup&vmid=' + guest.vmid, session),
+    request(base + '/' + encodeURIComponent(storage) + '/content?content=backup' + query, session),
   ));
 
-  let latest = null;
-  let incomplete = !online.length || online.length !== stores.length;
+  const visible = new Set(guests.map(g => g.type + '/' + g.vmid));
+  const archives = {};
+  const storageIssues = stores.filter(store => Number(store.active) !== 1)
+    .map(({ storage }) => ({ storage, reason: 'offline' }));
+  if (!stores.length) storageIssues.push({ reason: 'noStores' });
   for (const [index, result] of results.entries()) {
+    const storage = online[index].storage;
     if (result.status === 'rejected') {
       if (result.reason.status === 401) throw result.reason;
-      incomplete = true;
+      storageIssues.push({ storage, reason: result.reason.status === 403 ? 'forbidden' : 'unavailable' });
       continue;
     }
+    let invalidDate = false;
     for (const archive of result.value) {
-      if (Number(archive.vmid) !== Number(guest.vmid)) continue;
-      // A VMID can also have old container backups on the same storage.
-      const isVm = archive.subtype === 'qemu' || archive.format === 'pbs-vm' || archive.volid?.includes(':backup/vzdump-qemu-');
-      if (!isVm) continue;
+      const id = archiveGuestType(archive) + '/' + archive.vmid;
+      if (!visible.has(id)) continue;
       const ctime = Number(archive.ctime);
       if (!Number.isSafeInteger(ctime) || ctime <= 0) {
-        incomplete = true;
+        invalidDate = true;
         continue;
       }
-      if (!latest || ctime > latest.ctime) latest = { ctime, storage: online[index].storage };
+      if (!archives[id] || ctime > archives[id].ctime) archives[id] = { ctime, storage };
     }
+    if (invalidDate) storageIssues.push({ storage, reason: 'invalidDate' });
   }
-  return { latest, incomplete };
+  return { archives, storageIssues };
+}
+
+async function latestVmBackup(session, guest) {
+  if (guest.type !== 'qemu') throw new Error(tr('Guest not found. Refresh the resource list.'));
+  const { archives, storageIssues } = await latestGuestArchives(session, guest.node, [guest], guest.vmid);
+  return { latest: archives['qemu/' + guest.vmid] || null, incomplete: storageIssues.length > 0 };
 }
 
 const caches = new WeakMap();
@@ -264,4 +281,4 @@ async function snapshot(session, selectedNode, page = 'overview') {
   };
 }
 
-module.exports = { normalizeOrigin, inspectServer, trustedCertificate, request, login, snapshot, nodePath, guestPath, latestVmBackup };
+module.exports = { normalizeOrigin, inspectServer, trustedCertificate, request, login, snapshot, nodePath, guestPath, latestVmBackup, latestGuestArchives };

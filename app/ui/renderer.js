@@ -16,6 +16,7 @@ const intervalMs = 1000;
 let generation = 0;
 let timer;
 let wantedNode;
+let pendingRefresh;
 let refreshAgain = false;
 let retryMs = intervalMs;
 let liveSamples = [];
@@ -37,6 +38,7 @@ function resetMonitor() {
   generation++;
   clearTimeout(timer);
   state.busy = false;
+  pendingRefresh = null;
   refreshAgain = false;
   retryMs = intervalMs;
   wantedNode = undefined;
@@ -63,6 +65,7 @@ const pages = {
   overview: ['Node overview', 'layout-dashboard'],
   guests: ['VMs and containers', 'layers'],
   storage: ['Storage', 'hard-drive'],
+  backups: ['Backups', 'archive'],
   tasks: ['Task log', 'list-checks'],
   settings: ['Settings', 'settings-2'],
 };
@@ -249,10 +252,10 @@ function shell() {
   const nav = (key) =>
     `<button class="nav ${state.page === key ? 'selected' : ''}" data-nav="${key}" title="${tr(pages[key][0])}" aria-label="${tr(pages[key][0])}" ${state.page === key ? 'aria-current="page"' : ''}>${icon(pages[key][1], 19)}<span>${tr(pages[key][0])}</span></button>`;
   root.innerHTML = `<div class="workspace"><aside class="sidebar">${brand()}<div class="context"><span class="context-mark">${icon('server', 19)}</span><div><strong>${tr('Local server')}</strong><small>${esc(new URL(state.connection.origin).hostname)}</small></div></div>
-    <nav aria-label="${tr('Navigation')}">${['overview', 'guests', 'storage', 'tasks'].map(nav).join('')}</nav><div class="side-bottom">${nav('settings')}
+    <nav aria-label="${tr('Navigation')}">${['overview', 'guests', 'storage', 'backups', 'tasks'].map(nav).join('')}</nav><div class="side-bottom">${nav('settings')}
     <div class="account"><div class="avatar">${icon('user-round', 18)}</div><div><strong>${esc(state.username)}</strong><small>${tr('Account')}</small></div><button class="iconbtn" data-act="logout" aria-label="${tr('Sign out')}" title="${tr('Sign out')}">${icon('log-out', 16)}</button></div>
     <div class="release-footer">${releaseFooter()}</div></div></aside>
-    <div class="workarea"><header class="toolbar"><div class="crumb">${icon('server', 16)}<span>Proxmox VE</span>${icon('chevron-right', 13)}<b id="crumb"></b></div><div class="head-right"><span id="connection-state"></span><span class="divider"></span>${btn('web', tr('Web interface'), 'external-link', 'plain')}</div></header>
+    <div class="workarea"><header class="toolbar"><div class="crumb">${icon('server', 16)}<span id="active-node"></span>${icon('chevron-right', 13)}<b id="crumb"></b></div><div class="head-right"><span id="connection-state"></span><span class="divider"></span>${btn('web', tr('Web interface'), 'external-link', 'plain')}</div></header>
     <div id="scroll"><div class="content"><div id="heading"></div><div id="alert"></div><div id="page"></div></div></div></div></div>`;
   paint();
 }
@@ -260,6 +263,11 @@ function paint() {
   if (!$('#page')) return;
   $('#crumb').textContent = tr(pages[state.page][0]);
   const data = state.data;
+  const switchingNode = Boolean(wantedNode && data && data.node.node !== wantedNode);
+  setContent($('#active-node'), data?.nodes.length > 1
+    ? `<select id="node-select" aria-label="${tr('Active node')}">${data.nodes.map((n) =>
+        `<option value="${esc(n.node)}" ${n.node === (wantedNode || data.node.node) ? 'selected' : ''}>${esc(n.node)}</option>`).join('')}</select>`
+    : esc(data?.node.node ?? 'Proxmox VE'));
   setContent(
     $('#connection-state'),
     `<span class="connection-dot ${state.offline ? 'bad' : !data ? 'waiting' : ''}"></span>${state.offline ? tr('Disconnected') : data ? tr('Connected') : tr('Connecting')}`,
@@ -271,6 +279,7 @@ function paint() {
         overview: tr('Server health and performance'),
         guests: tr('Virtual machines and containers on this node'),
         storage: tr('Storage availability and usage'),
+        backups: tr('Available archives and the 50 most recent visible backup tasks on this node'),
         tasks: tr('Recent operations on this node'),
         settings: tr('Preferences, saved servers and current session'),
       }[state.page]
@@ -285,7 +294,7 @@ function paint() {
     tasks: tr('task log'),
   };
   const warning = state.offline
-    ? state.offline + (data ? ' ' + tr('Showing the last available data.') : '')
+    ? state.offline + (data && !switchingNode ? ' ' + tr('Showing the last available data.') : '')
     : data?.page === state.page && data.unavailable.length
       ? tr('Could not refresh: {items}.', { items: data.unavailable.map((key) => missing[key]).join(', ') })
       : '';
@@ -297,12 +306,13 @@ function paint() {
     overview,
     guests: guestPage,
     storage: storagePage,
+    backups: backupPage,
     tasks: taskPage,
     settings: settingsPage,
   };
   const loading =
     state.page !== 'settings' &&
-    (!data || (['tasks', 'overview'].includes(state.page) && data.page !== state.page));
+    (!data || switchingNode || (['tasks', 'overview', 'backups'].includes(state.page) && data.page !== state.page));
   setContent(
     $('#page'),
     loading
@@ -377,6 +387,7 @@ function overview() {
     running = g.filter((r) => r.status === 'running').length;
   const memory = s.memory || {},
     disk = s.rootfs || {};
+  const pinned = g.filter((guest) => d.favorites?.includes(guest.id));
   return (
     `<section class="node-panel">${hero()}<div class="metrics">
     ${metric(tr('Processor'), 'cpu', fmtPct(pct(s.cpu ?? n.cpu)), tr('Logical CPUs: {count}', { count: num(s.cpuinfo?.cpus ?? n.maxcpu) }))}
@@ -384,13 +395,18 @@ function overview() {
     ${metric(tr('Root disk'), 'hard-drive', fmtPct(pct(disk.used ?? n.disk, disk.total ?? n.maxdisk)), tr('{used} of {total}', { used: bytes(disk.used ?? n.disk), total: bytes(disk.total ?? n.maxdisk) }))}
     ${metric(tr('Node guests'), 'layers', num(g.length), tr('{running} of {total} running', { running, total: g.length }))}</div></section>
     <div class="charts">${chart()}${storageSummary()}</div>
-    <section class="card guest-card"><div class="card-head"><div class="title-count"><h2>${tr('VMs and containers')}</h2><span class="count">${g.length}</span></div><button class="linkbtn" data-nav="guests">${tr('All resources')} ${icon('chevron-right', 14)}</button></div>${guestRows(g.slice(0, 5))}</section>`
+    <section class="card guest-card"><div class="card-head"><div class="title-count"><h2>${pinned.length ? tr('Pinned guests') : tr('VMs and containers')}</h2><span class="count">${pinned.length || g.length}</span></div><button class="linkbtn" data-nav="guests">${tr('All resources')} ${icon('chevron-right', 14)}</button></div>${guestRows(pinned.length ? pinned : g.slice(0, 5))}</section>`
   );
+}
+function favoriteButton(g) {
+  const pinned = !!state.data.favorites?.includes(g.id);
+  const label = esc(tr(pinned ? 'Unpin {name} from overview' : 'Pin {name} to overview', { name: guestName(g) }));
+  return `<button type="button" class="iconbtn guest-pin" data-act="pin-guest" data-id="${esc(g.id)}" aria-pressed="${pinned}" aria-label="${label}" title="${label}">${icon('star', 16)}</button>`;
 }
 function guestRows(list) {
   if (!list.length) return empty(guests().length ? tr('No results. Try another search or filter.') : tr('This node has no virtual machines or containers yet.'));
   return `<div class="table-scroll"><table><thead><tr><th>${tr('Resource name')}</th><th>ID</th><th>${tr('Type')}</th><th>${tr('Status')}</th><th>${tr('Memory')}</th><th></th></tr></thead><tbody>
-    ${list.map((g) => `<tr data-guest="${esc(g.id)}"><td><button class="resource-name" data-guest="${esc(g.id)}"><span class="mini-tile ${g.type === 'lxc' ? 'blue' : 'violet'}">${icon(g.type === 'lxc' ? 'box' : 'monitor', 16)}</span>${esc(guestName(g))}</button></td><td class="mono">${g.vmid}</td><td><span class="tag">${g.template ? tr('Template ·') + ' ' : ''}${guestType(g)}</span></td><td>${pill(g.status)}</td><td>${bytes(g.mem)}</td><td>${icon('chevron-right', 14)}</td></tr>`).join('')}</tbody></table></div>`;
+    ${list.map((g) => `<tr data-guest="${esc(g.id)}"><td><div class="guest-name-cell">${favoriteButton(g)}<button class="resource-name" data-guest="${esc(g.id)}"><span class="mini-tile ${g.type === 'lxc' ? 'blue' : 'violet'}">${icon(g.type === 'lxc' ? 'box' : 'monitor', 16)}</span>${esc(guestName(g))}</button></div></td><td class="mono">${g.vmid}</td><td><span class="tag">${g.template ? tr('Template ·') + ' ' : ''}${guestType(g)}</span></td><td>${pill(g.status)}</td><td>${bytes(g.mem)}</td><td>${icon('chevron-right', 14)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function filteredGuests() {
   const term = state.query.trim().toLowerCase();
@@ -437,14 +453,17 @@ function settingsPage() {
     [tr('Account'), state.username],
     [tr('Proxmox VE version'), d?.version.version || '—'],
     [tr('TLS certificate fingerprint (SHA-256)'), state.connection.fingerprint],
-    [tr('Data refresh'), tr('Every second while the app is open')],
+    [tr('Data refresh'), tr('Every second, backup summary every minute')],
   ]
     .map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`)
     .join('')}</dl>
-  ${d?.nodes.length > 1 ? `<label>${tr('Active node')}<select id="node-select">${d.nodes.map((n) => `<option ${n.node === d.node.node ? 'selected' : ''}>${esc(n.node)}</option>`).join('')}</select></label>` : ''}
   <label class="close-setting">${tr('When closing the window')}<select id="close-action">
     ${[['ask', tr('Ask every time')], ['tray', tr('Minimize to the system tray')], ['quit', tr('Quit the application')]].map(([value, label]) =>
       `<option value="${value}" ${value === state.connection.closeAction ? 'selected' : ''}>${label}</option>`).join('')}
+  </select></label>
+  <label class="close-setting">${tr('Task notifications when minimized')}<select id="task-notifications">
+    ${[['errors', 'Errors only'], ['all', 'Successes and errors'], ['off', 'Off']].map(([value, label]) =>
+      `<option value="${value}" ${value === (state.connection.taskNotifications || 'errors') ? 'selected' : ''}>${tr(label)}</option>`).join('')}
   </select></label>
   <div class="card-foot">${btn('logout', tr('Sign out of account'), 'log-out')}</div></section>
   <section class="card settings-card"><div class="card-head"><h2><span aria-hidden="true">💖</span> ${tr('Support the developer')}</h2></div>
@@ -455,32 +474,39 @@ async function refresh(selected) {
   if (!state.username) return;
   if (selected) wantedNode = selected;
   clearTimeout(timer);
-  if (state.busy) {
-    refreshAgain = true;
-    return;
-  }
   const gen = generation,
     page = state.page,
     node = wantedNode;
+  // A long backup log must not hold up the next page or a different node.
+  const leavingBackups = pendingRefresh?.page === 'backups' && (page !== 'backups' || pendingRefresh.node !== node);
+  if (state.busy && !leavingBackups) {
+    refreshAgain = true;
+    return;
+  }
+  const current = { page, node };
+  pendingRefresh = current;
+  refreshAgain = false;
   const started = performance.now();
   state.busy = true;
   try {
     const data = await call('snapshot', node, page);
-    if (gen !== generation || page !== state.page || node !== wantedNode) return;
+    if (gen !== generation || current !== pendingRefresh || page !== state.page || node !== wantedNode) return;
     wantedNode = data.node.node;
     state.data = data;
     state.offline = '';
     retryMs = intervalMs;
     recordSample(data);
   } catch (e) {
-    if (gen === generation && page === state.page && node === wantedNode) {
+    if (gen === generation && current === pendingRefresh && page === state.page && node === wantedNode) {
       state.offline = e.message;
       retryMs = Math.min(10000, retryMs * 2);
     }
   } finally {
-    if (gen === generation && state.username) {
+    if (gen === generation && current === pendingRefresh && state.username) {
       state.busy = false;
-      const delay = refreshAgain ? 0 : Math.max(50, retryMs - (performance.now() - started));
+      pendingRefresh = null;
+      const period = page === 'backups' && !state.offline ? 60000 : retryMs;
+      const delay = refreshAgain ? 0 : Math.max(50, period - (performance.now() - started));
       refreshAgain = false;
       timer = setTimeout(refresh, delay);
       paint();
@@ -559,12 +585,42 @@ function renderBackupAttempt(attempt) {
     ${attempt.detail ? `<span class="backup-detail">${esc(attempt.detail)}</span>` : ''}
     <button type="button" class="linkbtn" data-task="${esc(attempt.upid)}" data-node="${esc(attempt.node)}">${esc(tr('Open task log'))} ${icon('chevron-right', 13)}</button>`;
 }
+function backupPage() {
+  const { archives, storageIssues, attempts, taskIssue } = state.data.backups;
+  const messages = {
+    noStores: 'No backup storage is visible to this account.',
+    listForbidden: 'Access to the backup storage list was denied.',
+    listUnavailable: 'The backup storage list is unavailable.',
+    forbidden: 'No access to storage {storage}.',
+    unavailable: 'Could not read storage {storage}.',
+    offline: 'Storage {storage} is offline.',
+    invalidDate: 'Some archives on {storage} have no valid date.',
+  };
+  const warnings = storageIssues.map(({ reason, storage }) => tr(messages[reason], { storage }));
+  if (taskIssue) warnings.push(taskIssue === 'forbidden'
+    ? tr('Access to some backup history was denied.') : tr('Some backup history is unavailable.'));
+  const list = guests();
+  const rows = list.map(g => {
+    const archive = archives[g.id];
+    const attempt = attempts[g.id];
+    const noCopy = storageIssues.length ? tr('Backup data unavailable') : tr('No backups found in accessible storage');
+    const noAttempt = taskIssue ? tr('Backup history unavailable') : tr('No entry in recent backup tasks');
+    return `<tr><td><button class="resource-name" data-guest="${esc(g.id)}"><span class="mini-tile ${g.type === 'lxc' ? 'blue' : 'violet'}">${icon(g.type === 'lxc' ? 'box' : 'monitor', 16)}</span><span>${esc(guestName(g))}<small>${guestType(g)} · ${esc(g.vmid)}</small></span></button></td>
+      <td>${archive ? `${esc(backupDate(archive.ctime))}<small>${esc(archive.storage)}</small>` : esc(noCopy)}</td>
+      <td>${attempt ? `<div class="backup-attempt">${renderBackupAttempt(attempt)}</div>` : esc(noAttempt)}</td></tr>`;
+  }).join('');
+  return `${warnings.length ? `<div class="alert">${icon('triangle-alert', 17)}<div>${warnings.map(w => `<div>${esc(w)}</div>`).join('')}</div></div>` : ''}
+    <section class="card guest-card backup-table"><div class="card-head"><div class="title-count"><h2>${tr('VMs and containers')}</h2><span class="count">${list.length}</span></div></div>
+    ${list.length ? `<div class="table-scroll"><table><thead><tr><th>${tr('Resource name')}</th><th>${tr('Last available backup')}</th><th>${tr('Latest backup attempt')}</th></tr></thead><tbody>${rows}</tbody></table></div>` : empty(tr('This node has no virtual machines or containers yet.'))}</section>`;
+}
 function showGuest(id) {
   const initial = guests().find((x) => x.id === id);
   if (!initial) return;
   if (initial.type === 'lxc') return showContainer(initial);
   let backup = tr('Loading data…');
   let attempt = esc(backup);
+  let consoleError = '';
+  let openingConsole = false;
   let nextBackupRead = 0;
   async function readBackup() {
     nextBackupRead = Infinity;
@@ -591,6 +647,9 @@ function showGuest(id) {
     if (!current()) return;
     const g = guests().find((x) => x.id === id) || initial;
     const seconds = Number(s.uptime);
+    const canOpenConsole = s.status === 'running' && !g.template;
+    const consoleButton = g.template ? '' : btn('vm-console', openingConsole ? tr('Opening…') : tr('Console'),
+      'monitor', 'primary', canOpenConsole ? (openingConsole ? 'disabled' : '') : `disabled title="${tr('The console is available only for a running VM.')}"`);
     const elapsed = finite(s.uptime)
       ? tr('{days} d {time}', { days: Math.floor(seconds / 86400), time: [Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, Math.floor(seconds) % 60].map((n) => String(n).padStart(2, '0')).join(':') })
       : '—';
@@ -604,8 +663,29 @@ function showGuest(id) {
       ])}<section class="vm-backups"><h3>${tr('Backup')}</h3><dl>
         <div><dt>${tr('Last backup')}</dt><dd>${esc(backup)}</dd></div>
         <div><dt>${tr('Latest backup attempt')}</dt><dd class="backup-attempt">${attempt}</dd></div>
-      </dl></section><div class="modal-actions">${guestActions(g, s.status)}</div>`,
+      </dl></section><div class="modal-actions">${consoleButton}${guestActions(g, s.status)}</div>
+      <p id="vm-console-error" class="dialog-error" role="alert" ${consoleError ? '' : 'hidden'}>${esc(consoleError)}</p>`,
     );
+    const button = $('[data-act=vm-console]', dialog);
+    if (button) button.onclick = async () => {
+      if (openingConsole || !canOpenConsole) return;
+      openingConsole = true;
+      button.disabled = true;
+      consoleError = '';
+      $('#vm-console-error', dialog).hidden = true;
+      try {
+        await call('vmConsole', id);
+      } catch (error) {
+        consoleError = error.message;
+        if (current()) {
+          const message = $('#vm-console-error', dialog);
+          message.textContent = consoleError;
+          message.hidden = false;
+        }
+      } finally {
+        openingConsole = false;
+      }
+    };
     return intervalMs;
   });
 }
@@ -657,6 +737,9 @@ function taskDetail(node, upid, next) {
 function setSigninBusy(busy) {
   for (const control of root.querySelectorAll('.signin :is(input, select, button)')) control.disabled = busy;
 }
+window.desk.onTaskNotification((node, upid) => {
+  if (state.username) void taskDetail(node, upid);
+});
 document.addEventListener('submit', async (e) => {
   if (!['server-form', 'login-form'].includes(e.target.id)) return;
   e.preventDefault();
@@ -711,7 +794,10 @@ document.addEventListener('change', async (e) => {
     }
     return;
   }
-  if (e.target.id === 'node-select') refresh(e.target.value);
+  if (e.target.id === 'node-select') {
+    refresh(e.target.value);
+    paint();
+  }
   if (e.target.id === 'server-select') {
     if (e.target.value === 'manage') return signedOutConnections();
     if (e.target.value === 'add') return loginView('', true);
@@ -734,6 +820,14 @@ document.addEventListener('change', async (e) => {
       toast(error.message);
     }
   }
+  if (e.target.id === 'task-notifications') {
+    try {
+      state.connection.taskNotifications = await call('setTaskNotifications', e.target.value);
+    } catch (error) {
+      paint();
+      toast(error.message);
+    }
+  }
 });
 document.addEventListener('click', async (e) => {
   const el = e.target.closest('[data-nav],[data-act],[data-guest],[data-filter],[data-task]');
@@ -752,6 +846,16 @@ document.addEventListener('click', async (e) => {
       return;
     }
     const { act, id, cmd } = el.dataset;
+    if (act === 'pin-guest') {
+      const gen = generation;
+      el.disabled = true;
+      const favorites = await call('setGuestFavorite', id, el.getAttribute('aria-pressed') !== 'true');
+      if (gen === generation && state.data) {
+        state.data.favorites = favorites;
+        paint();
+      }
+      return;
+    }
     if (act === 'repository') return await call('openRepository');
     if (act === 'latest-release') return await call('openLatestRelease');
     if (act === 'cloudtips') return await call('openCloudTips');

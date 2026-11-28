@@ -6,7 +6,8 @@ const { supported, tr } = require('./language.cjs');
 
 const file = path.join(app.getPath('userData'), 'connections.json');
 const closeActions = ['ask', 'tray', 'quit'];
-let prefs = { servers: [], selected: null, closeAction: 'ask', language: null };
+const taskNotificationModes = ['errors', 'all', 'off'];
+let prefs = { servers: [], selected: null, closeAction: 'ask', taskNotifications: 'errors', language: null };
 
 function load() {
   try {
@@ -18,6 +19,7 @@ function load() {
       servers: stored.servers,
       selected: stored.servers.find((s) => s.origin === stored.selected)?.origin ?? stored.servers[0]?.origin ?? null,
       closeAction: closeActions.includes(stored.closeAction) ? stored.closeAction : 'ask',
+      taskNotifications: taskNotificationModes.includes(stored.taskNotifications) ? stored.taskNotifications : 'errors',
       language: supported(stored.language) ? stored.language : null,
     };
   } catch (error) {
@@ -32,8 +34,25 @@ function save(changes) {
   prefs = next;
 }
 
+function favoriteGuests(username) {
+  const groups = prefs.servers.find((s) => s.origin === prefs.selected)?.favorites;
+  const ids = groups && Object.hasOwn(groups, username) ? groups[username] : [];
+  return Array.isArray(ids) ? ids : [];
+}
+
+function setGuestFavorite(username, id, pinned) {
+  const ids = new Set(favoriteGuests(username));
+  if (pinned) ids.add(id);
+  else ids.delete(id);
+  const favorites = [...ids];
+  save({ servers: prefs.servers.map((server) => server.origin === prefs.selected
+    ? { ...server, favorites: { ...server.favorites, [username]: favorites } } : server) });
+  return favorites;
+}
+
 module.exports = {
-  load, save, closeActions,
+  taskNotificationModes,
+  load, save, closeActions, favoriteGuests, setGuestFavorite,
   get current() { return prefs; },
   get server() { return prefs.servers.find((s) => s.origin === prefs.selected); },
 };

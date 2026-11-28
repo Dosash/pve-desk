@@ -29,6 +29,41 @@ function updateConsoleTicket(auth) {
   });
 }
 
+async function checkConsoleAccess(guest, auth) {
+  if (guest.template) throw new Error(tr('This action is unavailable.'));
+  const current = await api.request(api.guestPath(guest) + '/status/current', auth);
+  if (current.status !== 'running') throw new Error(tr(guest.type === 'lxc'
+    ? 'The console is available only for a running container.' : 'The console is available only for a running VM.'));
+  if (guest.type === 'qemu') {
+    const path = '/vms/' + guest.vmid;
+    const permissions = await api.request('/access/permissions?path=' + encodeURIComponent(path), auth);
+    // The stored boolean describes inheritance. A direct grant may have value 0.
+    if (!Object.hasOwn(permissions?.[path] || {}, 'VM.Console'))
+      throw new Error(tr('Your account needs VM.Console permission for this VM.'));
+  }
+}
+
+function consoleURL(origin, guest) {
+  const url = new URL(origin);
+  const viewer = guest.type === 'qemu' ? { console: 'kvm', novnc: '1', resize: 'scale' }
+    : { console: 'lxc', xtermjs: '1' };
+  url.search = new URLSearchParams({ ...viewer, node: guest.node, vmid: guest.vmid, vmname: guest.name || '' }).toString();
+  return url;
+}
+
+function allowsConsolePage(target, url) {
+  if (!URL.canParse(target)) return false;
+  const next = new URL(target);
+  const viewer = url.searchParams.has('novnc') ? 'novnc' : 'xtermjs';
+  for (const key of next.searchParams.keys()) {
+    if (!url.searchParams.has(key) || next.searchParams.getAll(key).length !== 1) return false;
+  }
+  // Proxmox can reconnect this console on a different node after migration.
+  return next.origin === url.origin && next.pathname === '/' && !next.username && !next.password
+    && next.searchParams.get('console') === url.searchParams.get('console')
+    && next.searchParams.get('vmid') === url.searchParams.get('vmid') && next.searchParams.get(viewer) === '1';
+}
+
 async function openConsole(parent, guest, auth) {
   const isolated = consoleSession ??= newConsoleSession(auth.server);
   await updateConsoleTicket(auth);
@@ -39,24 +74,18 @@ async function openConsole(parent, guest, auth) {
     existing.focus();
     return;
   }
-  const url = new URL(auth.server.origin);
-  url.search = new URLSearchParams({
-    console: 'lxc', xtermjs: '1', node: guest.node, vmid: guest.vmid, vmname: guest.name || '',
-  }).toString();
+  const url = consoleURL(auth.server.origin, guest);
   const terminal = new BrowserWindow({
-    parent, title: tr('LXC console ·') + ' ' + guest.vmid, width: 960, height: 620, show: false,
+    parent, title: tr(guest.type === 'qemu' ? 'VM console' : 'LXC console ·') + ' ' + guest.vmid, width: 960, height: 620, show: false,
     backgroundColor: '#141414',
     webPreferences: { session: isolated, sandbox: true, contextIsolation: true, nodeIntegration: false },
   });
   consoles.set(guest.id, terminal);
   terminal.once('closed', () => consoles.delete(guest.id));
   terminal.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  terminal.webContents.on('will-navigate', (event) => {
-    const next = new URL(event.url);
-    // Proxmox can reconnect this console on a different node after migration.
-    if (next.origin !== url.origin || next.pathname !== '/' || next.searchParams.get('console') !== 'lxc'
-      || next.searchParams.get('vmid') !== String(guest.vmid) || next.searchParams.get('xtermjs') !== '1') event.preventDefault();
-  });
+  const guard = (event) => { if (!allowsConsolePage(event.url, url)) event.preventDefault(); };
+  terminal.webContents.on('will-navigate', guard);
+  terminal.webContents.on('will-redirect', (event) => { if (event.isMainFrame) guard(event); });
   // The web terminal registers beforeunload while connected. Honor the native close button.
   terminal.webContents.on('will-prevent-unload', (event) => event.preventDefault());
   try {
@@ -77,4 +106,4 @@ function closeConsoles() {
   return isolated?.clearStorageData();
 }
 
-module.exports = { openConsole, closeConsoles, updateConsoleTicket };
+module.exports = { checkConsoleAccess, openConsole, closeConsoles, updateConsoleTicket, consoleURL, allowsConsolePage };

@@ -6,10 +6,11 @@ const language = require('./language.cjs');
 const { tr } = language;
 const { pathToFileURL } = require('node:url');
 const api = require('./proxmox.cjs');
-const { latestBackupAttempt } = require('./backup-attempt.cjs');
+const { latestBackupAttempt, nodeBackupSummary } = require('./backup-attempt.cjs');
 const { availableUpdate, repositoryURL, latestReleaseURL } = require('./releases.cjs');
 const { createOptions, createParams, downloadTemplate } = require('./create-container.cjs');
-const { openConsole, closeConsoles, updateConsoleTicket } = require('./console.cjs');
+const { createTaskMonitor, createTaskBalloons } = require('./task-notifications.cjs');
+const { checkConsoleAccess, openConsole, closeConsoles, updateConsoleTicket } = require('./console.cjs');
 
 app.setName('PVE Desk');
 app.setAppUserModelId('local.pvedesk.windows');
@@ -44,8 +45,33 @@ let epoch = 0;
 let writes = Promise.resolve();
 let renewing;
 let inventory = [];
+let latestSnapshot = 0;
 const inFlight = new Set();
 const validAge = 2 * 60 * 60 * 1000;
+const taskBalloons = createTaskBalloons(() => new Tray(appIcon), ({ node, upid, generation }) => {
+  if (epoch !== generation || !session || quitting || !window || window.isDestroyed()) return;
+  showWindow();
+  window.webContents.send('open-task-log', node, upid);
+});
+const taskMonitor = createTaskMonitor(async ({ node, upid }) =>
+  api.request(api.nodePath(node) + '/tasks/' + encodeURIComponent(upid) + '/status', await active()), (task, success) => {
+  const mode = preferences.current.taskNotifications;
+  if (quitting || !window || window.isDestroyed() || (window.isVisible() && !window.isMinimized())) return;
+  if (mode === 'off' || (mode === 'errors' && success)) return;
+  taskBalloons.show(task, {
+    title: tr(success ? 'Operation completed' : 'Operation failed'),
+    content: tr(task.operation) + ' · ' + task.target + '\n' + tr('Node') + ' ' + task.node,
+    iconType: success ? 'info' : 'error',
+  });
+});
+
+function watchSubmittedTask(generation, result, operation, target) {
+  if (generation !== epoch) throw new Error(tr('The session has changed.'));
+  if (!quitting && preferences.current.taskNotifications !== 'off') {
+    taskMonitor.track({ ...result, operation, target, generation });
+  }
+  return result;
+}
 
 function storeTicket(value) {
   const write = async () => {
@@ -75,6 +101,8 @@ async function restore() {
 
 async function clearSession() {
   epoch++;
+  taskMonitor.clear();
+  taskBalloons.clear();
   session = null;
   inventory = [];
   renewing = null;
@@ -156,6 +184,7 @@ function connection() {
     fingerprint: preferences.server?.fingerprint,
     servers: preferences.current.servers.map((s) => s.origin),
     closeAction: preferences.current.closeAction,
+    taskNotifications: preferences.current.taskNotifications,
     username: session?.username,
   };
 }
@@ -205,7 +234,7 @@ async function verifyServer(origin, check, previous) {
     });
     if (response !== 0) throw new Error(tr('Connection canceled.'));
   }
-  return { origin, fingerprint };
+  return { ...known, origin, fingerprint };
 }
 
 function savedServer(origin) {
@@ -274,6 +303,15 @@ handle('setCloseAction', (closeAction) => {
   preferences.save({ closeAction });
   return closeAction;
 });
+handle('setTaskNotifications', (mode) => {
+  if (!preferences.taskNotificationModes.includes(mode)) throw new Error(tr('Invalid notification setting.'));
+  preferences.save({ taskNotifications: mode });
+  if (mode === 'off') {
+    taskMonitor.clear();
+    taskBalloons.clear();
+  }
+  return mode;
+});
 handle('login', async (origin, name, password) => {
   requireSignedOut();
   const server = preferences.server;
@@ -297,10 +335,21 @@ handle('login', async (origin, name, password) => {
 handle('logout', clearSession);
 handle('snapshot', async (selected, page) => {
   const atStart = epoch;
-  const result = await api.snapshot(await active(), selected, page);
+  const sequence = ++latestSnapshot;
+  const current = () => atStart === epoch && sequence === latestSnapshot;
+  const auth = await active();
+  const result = await api.snapshot(auth, selected, page);
+  if (page === 'backups' && current()) {
+    result.backups = await nodeBackupSummary(auth, result.node.node, result.resources, current);
+    result.updated = Date.now();
+  }
   if (atStart !== epoch) throw new Error(tr('The session has changed.'));
-  inventory = result.resources;
-  return result;
+  if (current()) inventory = result.resources;
+  return { ...result, favorites: preferences.favoriteGuests(session.username) };
+});
+handle('setGuestFavorite', (id, pinned) => {
+  if (!session || typeof pinned !== 'boolean') throw new Error(tr('This action is unavailable.'));
+  return preferences.setGuestFavorite(session.username, findGuest(id).id, pinned);
 });
 handle('guestStatus', async (id) =>
   api.request(api.guestPath(findGuest(id)) + '/status/current', await active()),
@@ -318,10 +367,13 @@ handle('containerTemplateCatalog', async (node) => {
   const rows = await api.request(api.nodePath(selectedNode(node)) + '/aplinfo', await active());
   return rows.map((r) => r.template).filter(Boolean).sort();
 });
-handle('downloadContainerTemplate', async (node, storage, template) =>
-  downloadTemplate(await active(), selectedNode(node), storage, template),
-);
+handle('downloadContainerTemplate', async (node, storage, template) => {
+  const generation = epoch;
+  const task = await downloadTemplate(await active(), selectedNode(node), storage, template);
+  return watchSubmittedTask(generation, task, 'Download template', template);
+});
 handle('createContainer', async (node, input) => {
+  const generation = epoch;
   const base = api.nodePath(selectedNode(node));
   const params = createParams(input);
   if (inventory.some((r) => ['qemu', 'lxc'].includes(r.type) && Number(r.vmid) === params.vmid))
@@ -338,9 +390,9 @@ handle('createContainer', async (node, input) => {
       if (!error.status) throw new Error(error.message + ' ' + tr('Check the container list and task log before submitting again.'));
       throw error;
     }
-    return { node, upid };
+    return watchSubmittedTask(generation, { node, upid }, 'Create LXC container', params.vmid);
   } finally {
-    inFlight.delete(key);
+    if (generation === epoch) inFlight.delete(key);
   }
 });
 handle('saveContainerNote', async (id, description, digest) => {
@@ -350,16 +402,19 @@ handle('saveContainerNote', async (id, description, digest) => {
   const form = description === '' ? { delete: 'description', digest } : { description, digest };
   return api.request(base + '/config', await active(), form, 'PUT');
 });
-handle('containerConsole', async (id) => {
+async function openGuestConsole(id, type) {
   const atStart = epoch;
-  const guest = findContainer(id);
+  const guest = findGuest(id);
+  if (guest.type !== type) throw new Error(tr('This action is unavailable.'));
   const auth = await active();
-  const current = await api.request(api.guestPath(guest) + '/status/current', auth);
+  await checkConsoleAccess(guest, auth);
   if (atStart !== epoch) throw new Error(tr('The session has changed.'));
-  if (guest.template || current.status !== 'running') throw new Error(tr('The console is available only for a running container.'));
   await openConsole(window, guest, auth);
-});
+}
+handle('containerConsole', (id) => openGuestConsole(id, 'lxc'));
+handle('vmConsole', (id) => openGuestConsole(id, 'qemu'));
 handle('power', async (id, action) => {
+  const generation = epoch;
   const guest = findGuest(id);
   const actions = { start: 'stopped', shutdown: 'running', reboot: 'running' };
   if (!Object.hasOwn(actions, action) || guest.template) throw new Error(tr('This action is unavailable.'));
@@ -371,9 +426,10 @@ handle('power', async (id, action) => {
     const current = await api.request(base + '/status/current', auth);
     if (current.status !== actions[action]) throw new Error(tr('The guest status has changed. Refresh the data.'));
     const upid = await api.request(base + '/status/' + action, auth, {});
-    return { upid, node: guest.node };
+    const label = { start: 'Start', shutdown: 'Shut down', reboot: 'Reboot' }[action];
+    return watchSubmittedTask(generation, { upid, node: guest.node }, label, (guest.type === 'lxc' ? 'LXC ' : 'VM ') + guest.vmid);
   } finally {
-    inFlight.delete(id);
+    if (generation === epoch) inFlight.delete(id);
   }
 });
 handle('task', async (node, upid, start = 0) => {
@@ -480,7 +536,11 @@ async function openWindow() {
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', showWindow);
-  app.on('before-quit', () => { quitting = true; });
+  app.on('before-quit', () => {
+    quitting = true;
+    taskMonitor.clear();
+    taskBalloons.clear();
+  });
   app.on('will-quit', () => tray?.destroy());
   app
     .whenReady()

@@ -11,7 +11,7 @@ PVE Desk is an independent Windows x64 desktop client for Proxmox VE. You can mo
 ## Installation
 
 1. Download the Windows installer (`PVE-Desk-Setup-<version>-x64.exe`) or the portable ZIP (`PVE-Desk-Portable-<version>-x64.zip`) and `SHA256SUMS.txt` from the [latest release](https://github.com/Dosash/pve-desk/releases/latest).
-2. To verify the download, run `Get-FileHash .\PVE-Desk-Setup-1.2.0-x64.exe -Algorithm SHA256` in PowerShell, using the name of the file you downloaded. Compare the result with the entry in `SHA256SUMS.txt`. The version 1.2.0 installer is unsigned.
+2. To verify the download, run `Get-FileHash .\PVE-Desk-Setup-1.5.0-x64.exe -Algorithm SHA256` in PowerShell, using the name of the file you downloaded. Compare the result with the entry in `SHA256SUMS.txt`. The version 1.5.0 installer is unsigned.
 3. Choose your language in the installer. For the portable version, extract the entire ZIP to a writable folder, run `PVE Desk.exe`, and choose a language on first launch. The portable version keeps its profile in the adjacent `data/` folder. On first launch, enter the hostname or IP address of your Proxmox VE node. The default port is 8006. You can also specify a port or enter a full HTTPS URL.
 4. Sign in with your Proxmox account. If you omit the authentication realm, PVE Desk appends `@pam`. For accounts that require a second factor, use the Proxmox web interface.
 
@@ -19,11 +19,11 @@ PVE Desk is an independent Windows x64 desktop client for Proxmox VE. You can mo
 
 ## Node and guest overview
 
-The overview shows node metrics, CPU and memory usage over the past hour, storage usage and the first five guests. The app polls the current view, open guest details and the log of a running task once per second. Each request waits for the previous one to finish. Live samples extend the chart between updates from the Proxmox archive. If the connection drops, the app retries and resumes its usual polling interval once the node is reachable.
+The overview shows node metrics, CPU and memory usage over the past hour, storage usage and pinned guests. Click the star next to a VM or container to pin it here. Until you pin a guest on the selected node, the overview shows its first five guests. For clusters, choose the node in the window header to switch nodes within the current view. Most views, open guest details and the log of a running task refresh once per second. **Backups** refreshes once a minute. Select **Refresh** to update it immediately. Each request waits for the previous one to finish. Live samples extend the chart between updates from the Proxmox archive. If the connection drops, the app retries and resumes its usual polling interval once the node is reachable.
 
 Open **VMs and containers** to see all guests. Search by name or ID, then open a guest to start it, shut it down gracefully or reboot it. After you confirm an action, its task log opens. **Open in Proxmox** opens the guest in your default browser.
 
-For a QEMU VM, the card shows the most recent available backup and the outcome of the latest attempt. Open the task log to see why a backup failed.
+**Backups** lists the latest available archive and the latest backup attempt for each VM and LXC container on the selected node. The table flags inaccessible storage and links to the task log when available. In a running QEMU VM’s card, **Console** opens its graphical noVNC console in a separate window using your current session. The account needs `VM.Console` on that VM.
 
 ### VMs and containers
 
@@ -63,6 +63,7 @@ Use **Settings** to change the interface language, manage servers and choose wha
 - Switch servers with **Connect**. PVE Desk ends the current session and opens the sign-in form for the selected server.
 - Edit an address and verify its certificate, or remove a saved server from this computer. Editing or removing the server you are connected to takes you back to sign-in. If the old address is unreachable, choose **Settings** in the server list on the sign-in screen.
 - Choose what happens when you close the window. By default, PVE Desk asks whether to minimize to the system tray or quit. Click the tray icon to restore the window or use its menu to quit.
+- While the window is minimized or in the tray, Windows can notify you when a power action, container creation or template download started in PVE Desk finishes. By default, you receive errors. Click the notification to open that task’s log, or change **Task notifications when minimized** to include successes or turn notifications off.
 
 ## 💖 Support the developer
 

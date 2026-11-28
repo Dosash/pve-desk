@@ -6,7 +6,7 @@ const https = require('node:https');
 const { Readable } = require('node:stream');
 const test = require('node:test');
 const { latestVmBackup } = require('../app/proxmox.cjs');
-const { latestBackupAttempt } = require('../app/backup-attempt.cjs');
+const { latestBackupAttempt, nodeBackupSummary } = require('../app/backup-attempt.cjs');
 
 const guest = { node: 'demo', type: 'qemu', vmid: 101 };
 
@@ -93,4 +93,99 @@ test('a running single-VM attempt can finish with an error even when its log is 
   const failed = await latestBackupAttempt(session, guest);
   assert.equal(failed.state, 'error');
   assert.equal(failed.detail, 'storage unavailable');
+});
+
+test('the node summary reads each store and batch log once for both guest types', async (t) => {
+  const seen = new Set();
+  const session = fixture(t, url => {
+    assert.equal(seen.has(url.href), false);
+    seen.add(url.href);
+    if (url.pathname.endsWith('/storage')) return { data: [
+      { storage: 'local', active: 1 }, { storage: 'pbs', active: 1 },
+      { storage: 'restricted', active: 1 }, { storage: 'offline', active: 0 },
+    ] };
+    if (url.pathname.endsWith('/content')) assert.equal(url.searchParams.has('vmid'), false);
+    if (url.pathname.endsWith('/restricted/content')) return { status: 403 };
+    if (url.pathname.endsWith('/local/content')) return { data: [
+      { vmid: 102, volid: 'local:backup/vzdump-lxc-102-demo.tar.zst', ctime: 120 },
+      { vmid: 102, format: 'pbs-vm', ctime: 200 },
+    ] };
+    if (url.pathname.endsWith('/pbs/content')) return { data: [
+      { vmid: 101, format: 'pbs-vm', ctime: 100 }, { vmid: 102, format: 'pbs-ct', ctime: 110 },
+    ] };
+    if (url.pathname.endsWith('/tasks')) return { data: [
+      { type: 'vzdump', id: '', upid: 'group', status: 'job errors', starttime: 300, endtime: 310 },
+    ] };
+    assert.ok(url.pathname.endsWith('/group/log'));
+    return { data: [
+      'INFO: Starting Backup of VM 101 (qemu)', 'ERROR: Backup of VM 101 failed - Disk full',
+      'INFO: Starting Backup of VM 102 (lxc)', 'INFO: Finished Backup of VM 102 (00:00:05)',
+    ].map(t => ({ t })) };
+  });
+  const summary = await nodeBackupSummary(session, 'demo', [guest,
+    { node: 'demo', type: 'lxc', vmid: 102 }, { node: 'other', type: 'qemu', vmid: 400 }]);
+  assert.deepEqual(summary.archives, {
+    'lxc/102': { ctime: 120, storage: 'local' }, 'qemu/101': { ctime: 100, storage: 'pbs' },
+  });
+  assert.deepEqual(summary.storageIssues, [{ storage: 'offline', reason: 'offline' }, { storage: 'restricted', reason: 'forbidden' }]);
+  assert.equal(summary.attempts['qemu/101'].state, 'error');
+  assert.equal(summary.attempts['qemu/101'].detail, 'Disk full');
+  assert.equal(summary.attempts['lxc/102'].state, 'success');
+  assert.equal(summary.attempts['lxc/102'].upid, 'group');
+  assert.equal(summary.taskIssue, null);
+});
+
+test('partial history preserves known newer attempts without assigning an older one to another guest', async (t) => {
+  const session = fixture(t, url => {
+    if (url.pathname.endsWith('/storage')) return { status: 403 };
+    if (url.pathname.endsWith('/tasks')) return { data: [
+      { type: 'vzdump', id: '101', upid: 'single', status: 'OK', starttime: 300, endtime: 330 },
+      { type: 'vzdump', id: '', upid: 'hidden-batch', starttime: 200, endtime: 220 },
+      { type: 'vzdump', id: '102', upid: 'old', status: 'OK', starttime: 100, endtime: 105 },
+    ] };
+    if (url.pathname.endsWith('/single/log')) return { data: [] };
+    assert.ok(url.pathname.endsWith('/hidden-batch/log'));
+    return { status: 403 };
+  });
+  const data = await nodeBackupSummary(session, 'demo', [guest, { ...guest, vmid: 102 }]);
+  assert.equal(data.taskIssue, 'forbidden');
+  assert.deepEqual(data.storageIssues, [{ reason: 'listForbidden' }]);
+  assert.deepEqual(Object.keys(data.attempts), ['qemu/101']);
+  assert.equal(data.attempts['qemu/101'].state, 'success');
+});
+
+test('a summary with no visible storage, no guests, or expired credentials has distinct outcomes', async (t) => {
+  let code = 200;
+  const session = fixture(t, url => url.pathname.endsWith('/storage') ? { data: [], status: code } : { data: [] });
+  assert.deepEqual((await nodeBackupSummary(session, 'demo', [guest])).storageIssues, [{ reason: 'noStores' }]);
+  code = 401;
+  await assert.rejects(nodeBackupSummary(session, 'demo', [guest]), { status: 401 });
+  assert.deepEqual(await nodeBackupSummary(session, 'elsewhere', [guest]), {
+    archives: {}, storageIssues: [], attempts: {}, taskIssue: null,
+  });
+});
+
+test('leaving the backup summary stops paging a large log without caching an incomplete result', async (t) => {
+  let current = true, interrupt = true;
+  const starts = [];
+  const session = fixture(t, url => {
+    if (url.pathname.endsWith('/storage')) return { data: [] };
+    if (url.pathname.endsWith('/tasks')) return { data: [
+      { type: 'vzdump', id: '', upid: 'batch', starttime: 100, endtime: 110 },
+    ] };
+    const start = Number(url.searchParams.get('start'));
+    starts.push(start);
+    if (start === 0) {
+      if (interrupt) current = false;
+      return { data: Array(1000).fill({ t: 'INFO: copying' }) };
+    }
+    return { data: ['INFO: Starting Backup of VM 101 (qemu)', 'INFO: Finished Backup of VM 101 (00:00:05)'].map(t => ({ t })) };
+  });
+  await nodeBackupSummary(session, 'demo', [guest], () => current);
+  assert.deepEqual(starts, [0]);
+  interrupt = false;
+  current = true;
+  const summary = await nodeBackupSummary(session, 'demo', [guest], () => current);
+  assert.deepEqual(starts, [0, 0, 1000]);
+  assert.equal(summary.attempts['qemu/101'].state, 'success');
 });
