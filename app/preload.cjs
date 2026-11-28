@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld('desk', {
   checkForUpdate: invoke('checkForUpdate'),
   openRepository: invoke('openRepository'),
   openLatestRelease: invoke('openLatestRelease'),
+  openCloudTips: invoke('openCloudTips'),
   addServer: invoke('addServer'),
   editServer: invoke('editServer'),
   removeServer: invoke('removeServer'),

@@ -166,6 +166,7 @@ handle('connection', connection);
 handle('checkForUpdate', () => availableUpdate(app.getVersion(), (url, options) => net.fetch(url, options)));
 handle('openRepository', () => shell.openExternal(repositoryURL));
 handle('openLatestRelease', () => shell.openExternal(latestReleaseURL));
+handle('openCloudTips', () => shell.openExternal('https://pay.cloudtips.ru/p/894f4248'));
 handle('getLanguage', () => ({ ...currentLanguage, choose: portable && !preferences.current.language }));
 handle('setLanguage', (code) => {
   if (!language.supported(code)) throw new Error(tr('Choose a language.'));

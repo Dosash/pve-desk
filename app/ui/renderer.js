@@ -446,7 +446,10 @@ function settingsPage() {
     ${[['ask', tr('Ask every time')], ['tray', tr('Minimize to the system tray')], ['quit', tr('Quit the application')]].map(([value, label]) =>
       `<option value="${value}" ${value === state.connection.closeAction ? 'selected' : ''}>${label}</option>`).join('')}
   </select></label>
-  <div class="card-foot">${btn('logout', tr('Sign out of account'), 'log-out')}</div></section>`;
+  <div class="card-foot">${btn('logout', tr('Sign out of account'), 'log-out')}</div></section>
+  <section class="card settings-card"><div class="card-head"><h2><span aria-hidden="true">💖</span> ${tr('Support the developer')}</h2></div>
+    <p class="subtitle">${tr('If PVE Desk has been useful to you, you can send me a tip as a thank-you.')}</p>
+    <div class="card-foot">${btn('cloudtips', tr('CloudTips (card)'), 'external-link')}</div></section>`;
 }
 async function refresh(selected) {
   if (!state.username) return;
@@ -751,6 +754,7 @@ document.addEventListener('click', async (e) => {
     const { act, id, cmd } = el.dataset;
     if (act === 'repository') return await call('openRepository');
     if (act === 'latest-release') return await call('openLatestRelease');
+    if (act === 'cloudtips') return await call('openCloudTips');
     if (act === 'settings') return signedOutConnections();
     if (act === 'connect-server') return await connectToSavedServer(el.dataset.origin);
     if (act === 'add-server' || act === 'edit-server') return showSavedServerForm(el.dataset.origin);

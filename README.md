@@ -64,6 +64,12 @@ Use **Settings** to change the interface language, manage servers and choose wha
 - Edit an address and verify its certificate, or remove a saved server from this computer. Editing or removing the server you are connected to takes you back to sign-in. If the old address is unreachable, choose **Settings** in the server list on the sign-in screen.
 - Choose what happens when you close the window. By default, PVE Desk asks whether to minimize to the system tray or quit. Click the tray icon to restore the window or use its menu to quit.
 
+## 💖 Support the developer
+
+If PVE Desk has been useful to you, you can send me a tip as a thank-you.
+
+[CloudTips](https://pay.cloudtips.ru/p/894f4248) (card)
+
 ## Build from source
 
 For a task-to-file map and development commands in Russian, see [AGENTS.md](AGENTS.md).

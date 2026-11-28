@@ -64,6 +64,12 @@ Unter **Einstellungen** ändern Sie die Sprache und verwalten die Server und das
 - Sie können eine Adresse ändern und das Zertifikat prüfen oder einen Server von diesem Computer entfernen. Ändern oder entfernen Sie den Server der aktuellen Sitzung, gelangen Sie zurück zur Anmeldung. Ist die alte Adresse nicht mehr erreichbar, wählen Sie **Einstellungen** in der Serverliste auf dem Anmeldebildschirm.
 - Beim Schließen des Fensters fragt PVE Desk standardmäßig, ob es in den Infobereich der Taskleiste minimiert oder beendet werden soll. Sie können hier eine feste Aktion wählen. Ein Klick auf das Symbol im Infobereich öffnet das Fenster wieder. Über das Symbolmenü können Sie die Anwendung beenden.
 
+## 💖 Den Entwickler unterstützen
+
+Wenn Ihnen PVE Desk hilft, können Sie mir als Dankeschön ein Trinkgeld geben.
+
+[CloudTips](https://pay.cloudtips.ru/p/894f4248) (Kartenzahlung)
+
 ## Aus dem Quellcode bauen
 
 Installieren Sie unter Windows Node.js 24 und npm. Führen Sie anschließend im Projektstamm diese Befehle aus.

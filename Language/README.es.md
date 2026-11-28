@@ -64,6 +64,12 @@ En **Configuración** puedes cambiar el idioma y administrar los servidores y el
 - Puedes cambiar una dirección y verificar su certificado o eliminar un servidor guardado de este equipo. Cambiar o eliminar el servidor de la sesión actual te devuelve a la pantalla de acceso. Si la dirección antigua ya no responde, elige **Configuración** en la lista de servidores de esa pantalla.
 - Por defecto, al cerrar la ventana, PVE Desk pregunta si quieres minimizar la aplicación a la bandeja del sistema o salir. Aquí puedes fijar una de las dos opciones. Haz clic en el icono de la bandeja para recuperar la ventana o utiliza su menú para salir de la aplicación.
 
+## 💖 Apoyar al desarrollador
+
+Si PVE Desk te ha resultado útil, puedes enviarme una propina como agradecimiento.
+
+[CloudTips](https://pay.cloudtips.ru/p/894f4248) (tarjeta)
+
 ## Compilar desde el código fuente
 
 En Windows, instala Node.js 24 y npm. Ejecuta estos comandos desde la raíz del proyecto.
