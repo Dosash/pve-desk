@@ -171,7 +171,8 @@ test('a summary with no visible storage, no guests, or expired credentials has d
 });
 
 test('leaving the backup summary stops paging a large log without caching an incomplete result', async (t) => {
-  let current = true, interrupt = true;
+  const controller = new AbortController();
+  let interrupt = true;
   const starts = [];
   const session = fixture(t, url => {
     if (url.pathname.endsWith('/storage')) return { data: [] };
@@ -181,16 +182,15 @@ test('leaving the backup summary stops paging a large log without caching an inc
     const start = Number(url.searchParams.get('start'));
     starts.push(start);
     if (start === 0) {
-      if (interrupt) current = false;
+      if (interrupt) controller.abort();
       return { data: Array(1000).fill({ t: 'INFO: copying' }) };
     }
     return { data: ['INFO: Starting Backup of VM 101 (qemu)', 'INFO: Finished Backup of VM 101 (00:00:05)'].map(t => ({ t })) };
   });
-  await nodeBackupSummary(session, 'demo', [guest], () => current);
+  await assert.rejects(nodeBackupSummary(session, 'demo', [guest], controller.signal), { name: 'AbortError' });
   assert.deepEqual(starts, [0]);
   interrupt = false;
-  current = true;
-  const summary = await nodeBackupSummary(session, 'demo', [guest], () => current);
+  const summary = await nodeBackupSummary(session, 'demo', [guest]);
   assert.deepEqual(starts, [0, 0, 1000]);
   assert.equal(summary.attempts['qemu/101'].state, 'success');
 });

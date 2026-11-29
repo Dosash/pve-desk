@@ -62,8 +62,9 @@ let writes = Promise.resolve();
 let renewing;
 let renewalTimer;
 let inventory = [];
-let latestSnapshot = 0;
-let windowGeneration = 0;
+let pageReads;
+let dialogReads = new AbortController();
+let visibleReads = new AbortController();
 const inFlight = new Set();
 const validAge = 2 * 60 * 60 * 1000;
 const taskBalloons = createTaskBalloons(() => new Tray(appIcon), ({ node, upid, generation }) => {
@@ -132,6 +133,8 @@ function resetLogin() {
 
 async function clearSession() {
   resetLogin();
+  pauseReads();
+  cancelDialogReads();
   clearTimeout(renewalTimer);
   taskMonitor.clear();
   taskBalloons.clear();
@@ -433,48 +436,60 @@ handle('cancelLogin', () => {
   if (!session) resetLogin();
 });
 handle('logout', clearSession);
+function cancelDialogReads() {
+  dialogReads.abort();
+  dialogReads = new AbortController();
+}
+function pauseReads() {
+  pageReads?.abort();
+  visibleReads.abort();
+  visibleReads = new AbortController();
+}
+handle('cancelDialogReads', cancelDialogReads);
 handle('snapshot', async (selected, page) => {
-  const atStart = epoch;
-  const sequence = ++latestSnapshot;
-  const current = () => atStart === epoch && sequence === latestSnapshot;
+  pageReads?.abort();
+  pageReads = new AbortController();
+  const { signal } = pageReads;
   const auth = await active();
-  const result = await api.snapshot(auth, selected, page);
-  if (page === 'backups' && current()) {
-    result.backups = await nodeBackupSummary(auth, result.node.node, result.resources, current);
+  const result = await api.snapshot(auth, selected, page, signal);
+  if (page === 'backups') {
+    result.backups = await nodeBackupSummary(auth, result.node.node, result.resources, signal);
     result.updated = Date.now();
   }
-  if (atStart !== epoch) throw new Error(tr('The session has changed.'));
-  if (current()) inventory = result.resources;
+  signal.throwIfAborted();
+  inventory = result.resources;
   return { ...result, favorites: preferences.favoriteGuests(session.username) };
 });
 handle('setGuestFavorite', (id, pinned) => {
   if (!session || typeof pinned !== 'boolean') throw new Error(tr('This action is unavailable.'));
   return preferences.setGuestFavorite(session.username, findGuest(id).id, pinned);
 });
-handle('guestStatus', async (id) =>
-  api.request(api.guestPath(findGuest(id)) + '/status/current', await active()),
-);
-async function readVmBackup(id, read) {
-  const generation = windowGeneration, atStart = epoch;
-  const current = () => generation === windowGeneration && atStart === epoch && window.isVisible() && !window.isMinimized();
-  const auth = await active();
-  if (!current()) return;
-  const result = await read(auth, findGuest(id), current);
-  if (current()) return result;
+// A live dialog pauses in the tray. A one-shot form load may finish while hidden.
+async function readDialog(read, live = true) {
+  const signal = live ? AbortSignal.any([dialogReads.signal, visibleReads.signal]) : dialogReads.signal;
+  if (live && (!window.isVisible() || window.isMinimized())) return;
+  try {
+    const auth = await active();
+    if (signal.aborted) return;
+    const result = await read(auth, signal);
+    if (!signal.aborted) return result;
+  } catch (error) {
+    if (!signal.aborted) throw error;
+  }
 }
-handle('latestVmBackup', id => readVmBackup(id, api.latestVmBackup));
-handle('vmBackupAttempt', id => readVmBackup(id, latestBackupAttempt));
-handle('containerConfig', async (id) =>
-  api.request(api.guestPath(findContainer(id)) + '/config', await active()),
-);
-handle('containerInterfaces', async (id) =>
-  api.request(api.guestPath(findContainer(id)) + '/interfaces', await active()),
-);
-handle('containerCreateOptions', async (node) => createOptions(await active(), selectedNode(node)));
-handle('containerTemplateCatalog', async (node) => {
-  const rows = await api.request(api.nodePath(selectedNode(node)) + '/aplinfo', await active());
+handle('guestStatus', id => readDialog((auth, signal) =>
+  api.read(api.guestPath(findGuest(id)) + '/status/current', auth, signal)));
+handle('latestVmBackup', id => readDialog((auth, signal) => api.latestVmBackup(auth, findGuest(id), signal)));
+handle('vmBackupAttempt', id => readDialog((auth, signal) => latestBackupAttempt(auth, findGuest(id), signal)));
+handle('containerConfig', id => readDialog((auth, signal) =>
+  api.read(api.guestPath(findContainer(id)) + '/config', auth, signal)));
+handle('containerInterfaces', id => readDialog((auth, signal) =>
+  api.read(api.guestPath(findContainer(id)) + '/interfaces', auth, signal)));
+handle('containerCreateOptions', node => readDialog((auth, signal) => createOptions(auth, selectedNode(node), signal), false));
+handle('containerTemplateCatalog', node => readDialog(async (auth, signal) => {
+  const rows = await api.read(api.nodePath(selectedNode(node)) + '/aplinfo', auth, signal);
   return rows.map((r) => r.template).filter(Boolean).sort();
-});
+}, false));
 handle('downloadContainerTemplate', async (node, storage, template) => {
   const generation = epoch;
   const task = await downloadTemplate(await active(), selectedNode(node), storage, template);
@@ -550,11 +565,12 @@ handle('task', async (node, upid, start = 0) => {
     start < 0
   )
     throw new Error(tr('Invalid task.'));
-  const auth = await active();
   const base = api.nodePath(node) + '/tasks/' + encodeURIComponent(upid);
-  const status = await api.request(base + '/status', auth);
-  const log = await api.request(base + '/log?start=' + start + '&limit=1000', auth);
-  return { status, log, more: log.length === 1000 };
+  return readDialog(async (auth, signal) => {
+    const status = await api.read(base + '/status', auth, signal);
+    const log = await api.read(base + '/log?start=' + start + '&limit=1000', auth, signal);
+    return { status, log, more: log.length === 1000 };
+  });
 });
 handle('web', async (id) => {
   const hash = id ? '#v1:0:=' + encodeURIComponent(findGuest(id).id) + ':4:::::::' : '';
@@ -637,11 +653,6 @@ async function openWindow() {
     callback(false),
   );
   window.once('ready-to-show', () => window.show());
-  // Invalidate the page and VM dialog independently; foreground snapshots may run while a VM log is read.
-  function pauseReads() {
-    latestSnapshot++;
-    windowGeneration++;
-  }
   window.on('hide', pauseReads);
   window.on('minimize', pauseReads);
   window.on('close', event => onWindowClose(event).catch(error => diagnostics.record('window-close', error)));

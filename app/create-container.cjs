@@ -2,13 +2,14 @@ const { tr } = require('./language.cjs');
 const { isIPv4 } = require('node:net');
 const api = require('./proxmox.cjs');
 
-async function createOptions(auth, node) {
+async function createOptions(auth, node, signal) {
   const base = api.nodePath(node);
   const warnings = [];
   const [nextId, stores, networks] = await Promise.all([
-    api.request('/cluster/nextid', auth),
-    api.request(base + '/storage?enabled=1', auth),
-    api.request(base + '/network?type=any_bridge', auth).catch((error) => {
+    api.read('/cluster/nextid', auth, signal),
+    api.read(base + '/storage?enabled=1', auth, signal),
+    api.read(base + '/network?type=any_bridge', auth, signal).catch((error) => {
+      signal?.throwIfAborted();
       if (error.status === 401) throw error;
       warnings.push(tr('Could not load network bridges.') + ' ' + error.message);
       return [];
@@ -19,9 +20,10 @@ async function createOptions(auth, node) {
   const templateStores = supporting('vztmpl').map((store) => store.storage).sort();
   const volumes = await Promise.all(templateStores.map(async (store) => {
     try {
-      const rows = await api.request(base + '/storage/' + encodeURIComponent(store) + '/content?content=vztmpl', auth);
+      const rows = await api.read(base + '/storage/' + encodeURIComponent(store) + '/content?content=vztmpl', auth, signal);
       return rows.filter((r) => r.volid?.startsWith(store + ':vztmpl/')).map((r) => r.volid);
     } catch (error) {
+      signal?.throwIfAborted();
       if (error.status === 401) throw error;
       warnings.push(tr('Templates on {store} are unavailable. {error}', { store, error: error.message }));
       return [];

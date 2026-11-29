@@ -25,6 +25,7 @@ contextBridge.exposeInMainWorld('desk', {
   cancelLogin: invoke('cancelLogin'),
   logout: invoke('logout'),
   snapshot: invoke('snapshot'),
+  cancelDialogReads: invoke('cancelDialogReads'),
   guestStatus: invoke('guestStatus'),
   setGuestFavorite: invoke('setGuestFavorite'),
   latestVmBackup: invoke('latestVmBackup'),

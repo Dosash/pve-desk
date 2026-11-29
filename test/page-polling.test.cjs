@@ -31,6 +31,7 @@ async function renderer(t, readSnapshot, methods = {}) {
       addEventListener: (name, callback) => events.on(name, callback),
       morphdom() {},
       desk: {
+        cancelDialogReads: async () => ({ ok: true }),
         onTaskNotification() {}, onSessionEnded() {}, getLanguage: async () => ({ ok: true, value: {} }),
         snapshot: async (selected, page) => ({ ok: true, value: await readSnapshot(selected, page) }),
         ...methods,
@@ -41,7 +42,8 @@ async function renderer(t, readSnapshot, methods = {}) {
   vm.runInContext("checkForUpdate = startSession = () => {}; state.username = 'demo@pam'", context);
   await flush();
   return {
-    page: vm.runInContext('page => { state.page = page; return refresh(); }', context),
+    page: vm.runInContext('(page, node) => { state.page = page; return refresh(node); }', context),
+    data: () => vm.runInContext('state.data', context),
     watch: read => context.watchDialog('', read, ''),
     guest: id => context.showGuest(id),
     focus(focused) { events.emit(focused ? 'focus' : 'blur'); },
@@ -49,6 +51,25 @@ async function renderer(t, readSnapshot, methods = {}) {
     async tick(ms) { t.mock.timers.tick(ms); await flush(); },
   };
 }
+
+test('switching nodes or pages starts the new read immediately and ignores the old replies', async t => {
+  const delayedNode = Promise.withResolvers(), delayedPage = Promise.withResolvers();
+  const calls = [];
+  const ui = await renderer(t, (node, page) => {
+    calls.push([node, page]);
+    if (node === 'alpha') return delayedNode.promise;
+    if (page === 'guests') return delayedPage.promise;
+    return { node: { node }, page };
+  });
+  const first = ui.page('guests', 'alpha');
+  const second = ui.page('guests', 'beta');
+  await ui.page('tasks', 'beta');
+  assert.deepEqual(calls, [['alpha', 'guests'], ['beta', 'guests'], ['beta', 'tasks']]);
+  delayedNode.resolve({ node: { node: 'alpha' }, page: 'guests' });
+  delayedPage.resolve({ node: { node: 'beta' }, page: 'guests' });
+  await Promise.all([first, second]);
+  assert.deepEqual(ui.data(), { node: { node: 'beta' }, page: 'tasks' });
+});
 
 for (const [mode, expected] of [['overview', 302], ['settings', 0], ['tray', 0], ['unfocused', 302]]) {
   test(`HTTPS requests in a settled minute on ${mode}`, async t => {

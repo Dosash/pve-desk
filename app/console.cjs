@@ -34,13 +34,12 @@ async function checkConsoleAccess(guest, auth) {
   const current = await api.request(api.guestPath(guest) + '/status/current', auth);
   if (current.status !== 'running') throw new Error(tr(guest.type === 'lxc'
     ? 'The console is available only for a running container.' : 'The console is available only for a running VM.'));
-  if (guest.type === 'qemu') {
-    const path = '/vms/' + guest.vmid;
-    const permissions = await api.request('/access/permissions?path=' + encodeURIComponent(path), auth);
-    // The stored boolean describes inheritance. A direct grant may have value 0.
-    if (!Object.hasOwn(permissions?.[path] || {}, 'VM.Console'))
-      throw new Error(tr('Your account needs VM.Console permission for this VM.'));
-  }
+  const path = '/vms/' + guest.vmid;
+  const permissions = await api.request('/access/permissions?path=' + encodeURIComponent(path), auth);
+  // The value describes inheritance. A direct grant may have value 0.
+  if (!Object.hasOwn(permissions?.[path] || {}, 'VM.Console'))
+    throw new Error(tr(guest.type === 'lxc' ? 'Your account needs VM.Console permission for this container.'
+      : 'Your account needs VM.Console permission for this VM.'));
 }
 
 function consoleURL(origin, guest) {
