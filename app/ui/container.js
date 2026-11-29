@@ -1,7 +1,7 @@
 'use strict';
 
-const containerSections = { overview: 'Overview', network: 'Network', config: 'Configuration' };
-const configLabels = {
+const containerSections = /* i18n-keys */ { overview: 'Overview', network: 'Network', config: 'Configuration' };
+const configLabels = /* i18n-keys */ {
   hostname: 'Hostname', ostype: 'Operating system', arch: 'Architecture', cores: 'CPU cores',
   memory: 'Memory (MiB)', swap: 'Swap (MiB)', rootfs: 'Root disk', onboot: 'Start at boot',
   startup: 'Startup order', unprivileged: 'Unprivileged container', features: 'LXC features',
@@ -44,12 +44,12 @@ function showContainer(guest, notice = '') {
   let nextConfig = 0;
   let nextNetwork = 0;
   let openingConsole = false;
-  const shell = `<section id="container-sheet" aria-labelledby="ct-name">
+  const shell = `<section id="container-sheet" aria-labelledby="dialog-title">
     <header class="ct-heading"><div class="tile blue">${icon('box', 22)}</div><div>
       <div class="eyebrow">${guest.template ? tr('LXC template') : tr('LXC container')} ${esc(guest.vmid)} · ${esc(guest.node)}</div>
-      <h2 id="ct-name">${esc(guestName(guest))}</h2></div>${closeButton()}</header>
+      <h2 id="dialog-title" tabindex="-1">${esc(guestName(guest))}</h2></div>${closeButton()}</header>
     <div id="ct-actions" class="modal-actions"></div><div id="ct-action-error" role="alert"></div>
-    <div class="ct-sections" role="group" aria-label="${tr('Container details sections')}"></div>
+    <div class="ct-sections" role="group" aria-label="${esc(tr('Container details sections'))}"></div>
     <div id="ct-panel"></div></section>`;
 
   function errorFor(key) {
@@ -60,9 +60,9 @@ function showContainer(guest, notice = '') {
     const c = data.config;
     const running = s.status === 'running' && !guest.template && !errors.status;
     const displayName = s.name || c?.hostname || guestName(guest);
-    $('#ct-name').textContent = displayName;
+    $('#dialog-title').textContent = displayName;
     const consoleButton = guest.template ? '' : btn('ct-console', openingConsole ? tr('Opening…') : tr('Console'), 'terminal', 'primary',
-      running && !openingConsole ? '' : `disabled title="${tr('The console is available when the container is running')}"`);
+      openingConsole ? 'disabled aria-busy="true"' : running ? '' : `disabled title="${esc(tr('The console is available when the container is running'))}"`);
     setContent($('#ct-actions'), pill(s.status || guest.status) + consoleButton + guestActions(guest, errors.status ? null : s.status));
     setContent($('.ct-sections', dialog), Object.entries(containerSections).map(([key, label]) =>
       `<button type="button" data-section="${key}" aria-pressed="${key === section}">${tr(label)}</button>`).join(''));
@@ -173,7 +173,7 @@ function editContainerNote(guest, config) {
   stopDialogWatch();
   const token = selection;
   modal(`<form id="ct-editor"><div class="dialog-head"><div class="eyebrow">LXC ${esc(guest.vmid)} · ${esc(guestName(guest))}</div>${closeButton()}</div>
-    <h2><label for="ct-draft">${tr('Note')}</label></h2>
+    <h2 id="dialog-title" tabindex="-1"><label for="ct-draft">${tr('Note')}</label></h2>
     <textarea id="ct-draft" rows="9"></textarea><div id="ct-save-error" role="alert"></div>
     <div class="modal-actions"><button class="btn primary" type="submit">${tr('Save')}</button>
     ${btn('ct-back', tr('Cancel'), '')}</div></form>`);
@@ -188,7 +188,9 @@ function editContainerNote(guest, config) {
   form.onsubmit = async (event) => {
     event.preventDefault();
     if (submit.disabled) return;
-    submit.disabled = back.disabled = draft.readOnly = true;
+    setBusy(submit, true);
+    setBusy(back, true);
+    draft.readOnly = true;
     const errorBox = $('#ct-save-error');
     errorBox.textContent = '';
     submit.textContent = tr('Saving…');
@@ -209,7 +211,9 @@ function editContainerNote(guest, config) {
       } catch { /* Keep the original save error and the draft. */ }
     } finally {
       if (token === selection) {
-        submit.disabled = back.disabled = draft.readOnly = false;
+        setBusy(submit, false);
+        setBusy(back, false);
+        draft.readOnly = false;
         submit.textContent = saveLabel;
       }
     }

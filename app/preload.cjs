@@ -1,4 +1,6 @@
+// @ts-check
 const { contextBridge, ipcRenderer } = require('electron');
+/** @param {string} name */
 const invoke =
   (name) =>
   (...args) =>

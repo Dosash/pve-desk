@@ -8,9 +8,9 @@ function savedServersCard() {
       ? `<span class="pill">${state.username ? tr('Current session') : tr('Selected for sign-in')}</span>` : '';
     return `<li><div class="saved-address"><span class="mono">${address}</span>${current}</div>
       <div class="server-actions">
-        ${url !== origin ? btn('connect-server', tr('Connect'), 'plug', '', `data-origin="${address}" aria-label="${tr('Connect to {address}', { address })}"`) : ''}
-        ${btn('edit-server', tr('Edit address'), '', '', `data-origin="${address}" aria-label="${tr('Edit address {address}', { address })}"`)}
-        ${btn('remove-server', tr('Remove'), '', 'plain remove-server', `data-origin="${address}" aria-label="${tr('Remove {address} from the list', { address })}"`)}
+        ${url !== origin ? btn('connect-server', tr('Connect'), 'plug', '', `data-origin="${address}" aria-label="${esc(tr('Connect to {address}', { address: url }))}"`) : ''}
+        ${btn('edit-server', tr('Edit address'), '', '', `data-origin="${address}" aria-label="${esc(tr('Edit address {address}', { address: url }))}"`)}
+        ${btn('remove-server', tr('Remove'), '', 'plain remove-server', `data-origin="${address}" aria-label="${esc(tr('Remove {address} from the list', { address: url }))}"`)}
       </div></li>`;
   }).join('');
   return `<section class="card settings-card"><div class="card-head saved-servers-head">
@@ -60,8 +60,8 @@ async function connectToSavedServer(origin) {
 function showSavedServerForm(origin = '') {
   const adding = !origin;
   const active = state.username && origin === state.connection.origin;
-  modal(`<form id="saved-server-form" aria-labelledby="saved-server-title">
-    <h2 id="saved-server-title">${adding ? tr('Add server') : tr('Edit server address')}</h2>
+  modal(`<form id="saved-server-form" aria-labelledby="dialog-title">
+    <h2 id="dialog-title">${adding ? tr('Add server') : tr('Edit server address')}</h2>
     <div class="create-fields"><label class="wide">${tr('Proxmox address')}
       <input name="address" value="${esc(origin)}" placeholder="pve.example.org:8006" autocomplete="off" autocapitalize="none" spellcheck="false" required>
     </label></div>
@@ -86,8 +86,11 @@ function showSavedServerForm(origin = '') {
       const next = adding
         ? await call('addServer', field.value, { selectForLogin: false })
         : await changeSavedServer('editServer', origin, field.value);
+      const editedOrigin = next.servers.find(url => !state.connection.servers.includes(url)) || origin;
       closeDialog();
       updateSavedServers(next);
+      const opener = adding ? '[data-act=add-server]' : `[data-act=edit-server][data-origin="${CSS.escape(editedOrigin)}"]`;
+      $(opener)?.focus();
       if (adding) toast(tr('Server added.'));
       else if (!next.servers.includes(origin)) toast(tr('Server address changed.'));
     } catch (error) {

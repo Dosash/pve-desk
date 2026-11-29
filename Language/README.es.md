@@ -4,9 +4,9 @@
 
 PVE Desk es un cliente de escritorio independiente para Proxmox VE en Windows x64. Desde una misma ventana puedes supervisar la carga del nodo, administrar máquinas virtuales y crear contenedores LXC. La interfaz está disponible en español, inglés, ruso, alemán y chino simplificado.
 
-[![Resumen de un nodo de ejemplo con uso de CPU y memoria, almacenamiento y sistemas invitados](../docs/screenshots/es/overview.png)](GALLERY.es.md)
+[![Resumen de un nodo de ejemplo con uso de CPU y memoria, almacenamiento y sistemas invitados](../docs/screenshots/es/pinned-guests.png)](GALLERY.es.md)
 
-[Ver las 24 capturas de pantalla](GALLERY.es.md). Las direcciones, cuentas, métricas y entradas del registro que aparecen en la galería son ficticias.
+[Ver las 32 capturas de pantalla](GALLERY.es.md). Las direcciones, cuentas, métricas y entradas del registro que aparecen en la galería son ficticias. La galería indica la versión de cada grupo de capturas.
 
 ## Instalación
 
@@ -14,6 +14,8 @@ PVE Desk es un cliente de escritorio independiente para Proxmox VE en Windows x6
 2. Para verificar la descarga, ejecuta `Get-FileHash .\PVE-Desk-Setup-1.7.0-x64.exe -Algorithm SHA256` en PowerShell con el nombre del archivo que has descargado. Compara el resultado con la entrada correspondiente en `SHA256SUMS.txt`. El instalador de la versión 1.7.0 se distribuye sin firma digital.
 3. Elige el idioma en el instalador. Para usar la versión portátil, extrae todo el ZIP en una carpeta con permiso de escritura y abre `PVE Desk.exe`. Elige tu idioma en el primer inicio. El perfil se guarda junto al ejecutable, en la carpeta `data/`. Al abrir la aplicación por primera vez, introduce el nombre de host o la dirección IP de tu nodo Proxmox VE. El puerto predeterminado es el 8006. También puedes indicar un puerto o introducir una URL HTTPS completa.
 4. Inicia sesión con tu cuenta de Proxmox. Si omites el dominio de autenticación, PVE Desk añade `@pam` al nombre de usuario. Si tu cuenta usa TOTP, introduce el código actual de tu aplicación de autenticación cuando se te solicite. Para otros segundos factores, utiliza la interfaz web de Proxmox.
+
+Para actualizar, abre la nueva versión desde **Actualización** y compara el SHA-256 del archivo descargado con su entrada en `SHA256SUMS.txt`. Cierra la copia que vas a actualizar. Si está minimizada, usa el menú de la bandeja. Para actualizar una copia instalada, ejecuta el nuevo instalador. Si vienes de la versión 1.6.0 o una anterior, antes de ejecutarlo cierra por esta vez todas las demás copias de PVE Desk, incluidas las portátiles en la bandeja. Así, el desinstalador anterior podrá terminar de forma segura. Para una copia portátil, extrae el ZIP en una carpeta nueva y vacía con permiso de escritura y copia toda la carpeta `data/` anterior junto al nuevo EXE. Inícialo con la misma cuenta de Windows y conserva la carpeta anterior hasta comprobar que aparecen tus servidores y ajustes guardados.
 
 [![Cinco idiomas disponibles en el primer inicio de la versión portátil](../docs/screenshots/es/portable-language.png)](../docs/screenshots/es/portable-language.png)
 
@@ -51,7 +53,7 @@ Para crear un contenedor, pulsa **Crear contenedor**. Selecciona una plantilla d
 
 ## Configuración
 
-[![Configuración con el selector de idioma, los servidores guardados y la sesión actual](../docs/screenshots/es/settings.png)](../docs/screenshots/es/settings.png)
+[![Configuración de las notificaciones con la ventana minimizada](../docs/screenshots/es/notification-settings.png)](../docs/screenshots/es/notification-settings.png)
 
 Al añadir un servidor con un certificado autofirmado, PVE Desk muestra su huella digital SHA-256. Compárala con la huella del nodo antes de confirmar. El cliente guarda la huella por separado para cada dirección y la verifica antes de enviar las credenciales. Si cambia el certificado, selecciona **Añadir servidor** en la pantalla de inicio de sesión, introduce la misma dirección y verifica la nueva huella.
 
@@ -72,6 +74,8 @@ Si PVE Desk te ha resultado útil, puedes enviarme una propina como agradecimien
 [CloudTips](https://pay.cloudtips.ru/p/894f4248) (tarjeta)
 
 ## Compilar desde el código fuente
+
+[Guía de contribución](../CONTRIBUTING.md)
 
 En Windows, instala Node.js 24 y npm. Ejecuta estos comandos desde la raíz del proyecto.
 

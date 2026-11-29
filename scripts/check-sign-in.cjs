@@ -28,6 +28,10 @@ function mockProxmox() {
   const ticket = 'PVE:fake-session';
   const code = '012345';
   let challenge;
+  const consolePermission = Promise.withResolvers();
+  let guestStopped = false;
+  const upid = 'UPID:test-node:fixture:1';
+  const taskPath = '/api2/json/nodes/test-node/tasks/' + encodeURIComponent(upid);
   const server = https.createServer({ pfx: testCertificate() }, async (req, res) => {
     function reply(status, data) {
       res.writeHead(status, { 'Content-Type': 'application/json' });
@@ -63,17 +67,36 @@ function mockProxmox() {
       counts.resources++;
       return reply(200, [{ id: 'node/test-node', type: 'node', node: 'test-node', status: 'online' }]);
     }
+    if (req.url === '/api2/json/cluster/nextid') return reply(200, '112');
+    if (req.url === '/api2/json/nodes/test-node/network?type=any_bridge') return reply(200, [{ iface: 'vmbr0' }]);
+    if (req.url === '/api2/json/nodes/test-node/storage?enabled=1')
+      return reply(200, [{ storage: 'test-store', active: 1, content: 'vztmpl,rootdir', avail: 32 * 1024 ** 3 }]);
+    if (req.url === '/api2/json/nodes/test-node/storage/test-store/content?content=vztmpl')
+      return reply(200, [{ volid: 'test-store:vztmpl/debian-demo.tar.zst' }]);
+    if (req.url === '/api2/json/nodes/test-node/tasks?limit=100&source=all')
+      return reply(200, [{ upid, node: 'test-node', type: 'qmstart', id: '104', starttime: 1780000000, endtime: 1780000001, status: 'OK' }]);
+    if (req.url === taskPath + '/status') return reply(200, { status: 'stopped', exitstatus: 'OK', type: 'qmstart' });
+    if (req.url === taskPath + '/log?start=0&limit=1000') return reply(200, [{ t: 'Started demo-guest' }]);
     if (req.url === '/api2/json/version') return reply(200, { version: '9.0' });
     if (req.url === '/api2/json/nodes/test-node/status') return reply(200, {});
     if (req.url === '/api2/json/nodes/test-node/qemu')
-      return reply(200, [{ vmid: 104, name: 'demo-guest', status: 'running' }]);
+      return reply(200, [
+        { vmid: 104, name: 'demo-guest', status: 'running' },
+        { vmid: 105, name: 'idle-guest', status: guestStopped ? 'stopped' : 'running' },
+      ]);
+    if (req.url === '/api2/json/nodes/test-node/qemu/105/status/current') return reply(200, { status: guestStopped ? 'stopped' : 'running' });
+    if (req.url === '/api2/json/access/permissions?path=%2Fvms%2F105') {
+      guestStopped = true;
+      await consolePermission.promise;
+      return reply(200, {});
+    }
     if (req.url === '/api2/json/nodes/test-node/qemu/104/status/current') {
       counts.guestStatus++;
       return reply(200, { status: 'running', uptime: 3723 });
     }
     return reply(200, []);
   });
-  return { server, counts };
+  return { server, counts, denyConsole: consolePermission.resolve };
 }
 
 async function waitFor(read, label) {
@@ -99,28 +122,33 @@ async function connectToRenderer(profile) {
   const socket = new WebSocket(endpoint);
   await once(socket, 'open');
   let id = 0;
-  async function evaluate(expression) {
+  async function command(method, params = {}) {
     const requestId = ++id;
     const responses = on(socket, 'message', { signal: AbortSignal.timeout(10000) });
-    socket.send(JSON.stringify({ id: requestId, method: 'Runtime.evaluate', params: { expression, returnByValue: true } }));
+    socket.send(JSON.stringify({ id: requestId, method, params }));
     for await (const [event] of responses) {
       const response = JSON.parse(event.data);
       if (response.id !== requestId) continue;
-      if (response.error || response.result.exceptionDetails) throw new Error('Could not operate the packaged sign-in window.');
-      return response.result.result.value;
+      if (response.error) throw new Error(method + ': ' + response.error.message);
+      return response.result;
     }
   }
-  return { evaluate, close: () => socket.close() };
+  async function evaluate(expression) {
+    const result = await command('Runtime.evaluate', { expression, returnByValue: true });
+    if (result.exceptionDetails) throw new Error('Packaged renderer: ' + result.exceptionDetails.exception?.description);
+    return result.result.value;
+  }
+  return { command, evaluate, close: () => socket.close() };
 }
 
 async function check() {
   const root = path.resolve(__dirname, '..');
-  const zip = path.join(root, 'dist', 'PVE-Desk-Portable-' + require('../package.json').version + '-x64.zip');
+  const zip = process.argv[2] || path.join(root, 'dist', 'PVE-Desk-Portable-' + require('../package.json').version + '-x64.zip');
   // Exercise URL encoding even when Windows TEMP does not contain an 8.3 alias.
   const unpacked = await mkdtemp(path.join(os.tmpdir(), 'pve-desk~sign-in-'));
   const profile = path.join(unpacked, 'data');
   const exe = path.join(unpacked, 'PVE Desk.exe');
-  const { server, counts } = mockProxmox();
+  const { server, counts, denyConsole } = mockProxmox();
   let child;
   let childExit;
   let page;
@@ -156,8 +184,11 @@ async function check() {
     await until("document.body.dataset.inlineBlocked === 'yes' && !document.body.dataset.inlineExecuted", 'enforced script CSP');
     async function password(user, stage) {
       await until("document.querySelector('#login-form #password')", 'the password form ' + stage);
-      await evaluate("document.querySelector('#username').value = " + JSON.stringify(user)
-        + "; document.querySelector('#password').value = 'test-password'; document.querySelector('#login-form').requestSubmit()");
+      const waiting = await evaluate("document.querySelector('#username').value = " + JSON.stringify(user)
+        + "; document.querySelector('#password').value = 'test-password'; document.querySelector('#login-form').requestSubmit();"
+        + "document.querySelector('#login-form [type=submit]').matches(':disabled[aria-busy=true]')"
+        + " && getComputedStyle(document.querySelector('#login-form [type=submit]')).cursor === 'wait'");
+      assert.ok(waiting, 'An in-flight sign-in should indicate that it is busy');
     }
     async function code(value) {
       await evaluate("document.querySelector('#totp-code').value = " + JSON.stringify(value)
@@ -167,6 +198,7 @@ async function check() {
     const connected = "document.querySelector('.hero-name h2')?.textContent === 'test-node'";
     const sessionFile = path.join(profile, 'session.bin');
 
+    await require('./check-dialogs.cjs').checkLoginLabels(page, until);
     await password('operator', 'at startup');
     await until(codeFocused, 'the focused one-time code field');
     await assert.rejects(stat(sessionFile), { code: 'ENOENT' });
@@ -187,17 +219,8 @@ async function check() {
     assert.deepEqual([counts.challenge, counts.rejected, counts.accepted, counts.password], [2, 1, 1, 1]);
     console.log('Verified password sign-in, TOTP cancellation, rejected code and successful retry through the packaged UI.');
 
-    await evaluate("document.querySelector('[data-nav=guests]').click()");
-    const guest = 'button[data-guest="qemu/104"]';
-    await until("document.querySelector('[data-nav=guests][aria-current=page]') && document.querySelector('" + guest + "')", 'the guests page');
-    await evaluate("document.querySelector('" + guest + "').click()");
-    await until("document.querySelector('#dialog[open] h2')?.textContent === 'demo-guest' && document.querySelector('#dialog [data-cmd=reboot]')", 'the guest card');
+    await require('./check-dialogs.cjs').checkGuestDialogs(page, until, denyConsole);
     assert.ok(counts.guestStatus > 0, 'Guest status must traverse preload, main and HTTPS');
-    await evaluate("document.querySelector('#dialog [data-cmd=reboot]').click()");
-    await until("document.querySelector('#dialog[open] [data-act=power][data-cmd=reboot]') && document.querySelector('#dialog h2').textContent.includes('demo-guest')", 'the reboot confirmation dialog');
-    await evaluate("document.querySelector('#dialog [data-act=close]').click()");
-    await until("!document.querySelector('#dialog[open]')", 'confirmation dismissal');
-    console.log('Verified enforced CSP, guest card and reboot confirmation via the real preload and mock HTTPS API.');
 
     execFileSync('pwsh', ['-NoProfile', '-NonInteractive', '-Command',
       "if (!(Get-Process -Id " + child.pid + ").CloseMainWindow()) { throw 'Could not close the test window.' }"]);
@@ -215,6 +238,8 @@ async function check() {
     if (page) {
       const screen = await page.evaluate(`({
         form: document.querySelector('form')?.id || 'none',
+        focus: document.activeElement?.name || document.activeElement?.dataset.act || document.activeElement?.id,
+        dialog: document.querySelector('dialog[open] h2')?.textContent,
         languageChooser: !!document.querySelector('.language-options'),
         ipcSourceRejected: document.querySelector('#root')?.textContent.includes('Invalid request source.')
       })`).catch(() => null);

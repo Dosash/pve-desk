@@ -1,7 +1,7 @@
 {
   "name": "pve-desk",
   "productName": "PVE Desk",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "description": "Настольный клиент для локального сервера Proxmox VE",
   "author": "PVE Desk",
   "license": "MIT",
@@ -13,8 +13,18 @@
   "bugs": "https://github.com/Dosash/pve-desk/issues",
   "private": true,
   "main": "app/main.cjs",
+  "engines": {
+    "node": "24.x",
+    "npm": "11.x"
+  },
+  "packageManager": "npm@11.19.1",
   "scripts": {
     "test": "node --test",
+    "lint": "eslint \"**/*.cjs\" && node scripts/lint-ui.cjs",
+    "typecheck": "tsc --noEmit",
+    "check:i18n": "node scripts/check-i18n.cjs",
+    "check": "npm run lint && npm run typecheck && npm run check:i18n",
+    "audit:deps": "npm audit --audit-level=high",
     "assets": "node scripts/assets.cjs",
     "start": "npm run assets && electron .",
     "dist": "npm run assets && electron-builder --win nsis zip --x64 --publish never && node scripts/check-package.cjs"
@@ -26,10 +36,15 @@
     "@electron/asar": "3.4.1",
     "@electron/fuses": "1.8.0",
     "@fontsource-variable/inter": "5.3.0",
+    "@types/node": "24.19.4",
     "electron": "45.5.0",
     "electron-builder": "26.18.0",
+    "eslint": "10.16.0",
+    "espree": "11.2.0",
+    "globals": "17.14.0",
     "lucide-static": "1.82.0",
-    "morphdom": "2.7.8"
+    "morphdom": "2.7.8",
+    "typescript": "7.0.2"
   },
   "build": {
     "appId": "local.pvedesk.windows",
@@ -58,6 +73,7 @@
       "app/ui/index.html",
       "app/ui/style.css",
       "app/ui/renderer.js",
+      "app/ui/task-log.js",
       "app/ui/connections.js",
       "app/ui/language.js",
       "app/ui/container.js",

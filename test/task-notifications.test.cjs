@@ -31,7 +31,7 @@ function openJournal(read) {
     i18n: { language: 'ru' }, tr: key => ru[key] || key,
     performance: { now: () => 0 }, setTimeout, clearTimeout,
   });
-  for (const script of ['../app/task-result.js', '../app/ui/renderer.js']) {
+  for (const script of ['../app/task-result.js', '../app/ui/task-log.js', '../app/ui/renderer.js']) {
     vm.runInContext(readFileSync(require.resolve(script), 'utf8'), context);
   }
   const list = vm.runInContext(`(row) => {

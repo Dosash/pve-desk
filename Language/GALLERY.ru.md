@@ -1,12 +1,49 @@
-# Интерфейс PVE Desk 1.1.0
+# Интерфейс PVE Desk 1.7.0
 
 [English](../docs/screenshots/README.md) · **Русский** · [Deutsch](GALLERY.de.md) · [Español](GALLERY.es.md) · [简体中文](GALLERY.zh-CN.md)
 
 [О проекте](README.ru.md)
 
-Все 24 снимка сделаны на вымышленных данных. Узел `demo-node-01`, учётная запись `demo@pve`, адреса, отпечаток сертификата, показатели нагрузки и записи журналов заданы специально для галереи. Вывод веб-консоли также смоделирован. Щёлкните по изображению, чтобы открыть его в исходном размере.
+Все 32 снимка сделаны на вымышленных данных. На первых шести показан PVE Desk 1.7.0 с локальным тестовым сервером. Нажмите на снимок, чтобы открыть его в полном размере.
 
-## Первый запуск и вход
+## Закреплённые гости в обзоре узла
+
+Звёзды рядом с dns-lab и files-lab закрепляют этих гостей в обзоре.
+
+[![Закреплённые гости в обзоре узла](../docs/screenshots/pinned-guests.png)](../docs/screenshots/pinned-guests.png)
+
+## Резервные копии на выбранном узле
+
+Последний архив files-lab сохранился после ошибки следующего задания. Предупреждение указывает хранилище, к которому у пользователя нет доступа.
+
+[![Резервные копии на выбранном узле](../docs/screenshots/backups.png)](../docs/screenshots/backups.png)
+
+## Открытие консоли ВМ
+
+| Кнопка «Консоль» в карточке работающей ВМ 105 | Смоделированный вывод гостя в отдельном окне консоли ВМ |
+| --- | --- |
+| [![Кнопка «Консоль» в карточке работающей ВМ 105](../docs/screenshots/vm-console-action.png)](../docs/screenshots/vm-console-action.png) | [![Смоделированный вывод гостя в отдельном окне консоли ВМ](../docs/screenshots/en/vm-console.png)](../docs/screenshots/en/vm-console.png) |
+
+## Уведомления о задачах
+
+> **Операция завершилась ошибкой**
+>
+> Перезагрузить · VM 105<br>
+> Узел pve-lab-01
+
+| Сообщать об ошибках при свёрнутом окне | Журнал, открытый из уведомления об ошибке перезагрузки ВМ |
+| --- | --- |
+| [![Сообщать об ошибках при свёрнутом окне](../docs/screenshots/notification-settings.png)](../docs/screenshots/notification-settings.png) | [![Журнал, открытый из уведомления об ошибке перезагрузки ВМ](../docs/screenshots/notification-log.png)](../docs/screenshots/notification-log.png) |
+
+## Результаты резервного копирования в 1.2.0
+
+| Успешная копия тестовой ВМ | Ошибка записи при сохранённом предыдущем архиве |
+| --- | --- |
+| [![Успешная копия тестовой ВМ](../docs/screenshots/vm-backup-success.png)](../docs/screenshots/vm-backup-success.png) | [![Ошибка записи при сохранённом предыдущем архиве](../docs/screenshots/vm-backup-error.png)](../docs/screenshots/vm-backup-error.png) |
+
+## Экраны версии 1.1.0
+
+### Первый запуск и вход
 
 При первом запуске портативной версии выберите язык интерфейса.
 
@@ -16,11 +53,11 @@
 | --- | --- |
 | [![Выбор адреса при первом запуске](../docs/screenshots/first-run.png)](../docs/screenshots/first-run.png) | [![Форма входа с демонстрационной учётной записью](../docs/screenshots/login.png)](../docs/screenshots/login.png) |
 
-## Обзор узла
+### Обзор узла
 
 [![Обзор узла, часовой график нагрузки, хранилища и список гостей](../docs/screenshots/overview.png)](../docs/screenshots/overview.png)
 
-## VM и контейнеры
+### VM и контейнеры
 
 [![Список виртуальных машин и контейнеров](../docs/screenshots/guests.png)](../docs/screenshots/guests.png)
 
@@ -30,7 +67,7 @@
 | **Карточка VM** | **Подтверждение перезагрузки** |
 | [![Ресурсы виртуальной машины](../docs/screenshots/vm-detail.png)](../docs/screenshots/vm-detail.png) | [![Подтверждение перезагрузки виртуальной машины](../docs/screenshots/vm-power.png)](../docs/screenshots/vm-power.png) |
 
-### Карточка контейнера LXC
+#### Карточка контейнера LXC
 
 | Обзор ресурсов и системы | Сетевые интерфейсы и адреса |
 | --- | --- |
@@ -40,23 +77,23 @@
 | **Редактирование примечания** | **Веб-консоль с примером вывода** |
 | [![Редактор примечания](../docs/screenshots/lxc-note.png)](../docs/screenshots/lxc-note.png) | [![Смоделированный вывод терминала контейнера](../docs/screenshots/lxc-terminal.png)](../docs/screenshots/lxc-terminal.png) |
 
-### Создание контейнера
+#### Создание контейнера
 
 | Параметры нового контейнера | Загрузка шаблона ОС |
 | --- | --- |
 | [![Создание контейнера из шаблона](../docs/screenshots/lxc-create.png)](../docs/screenshots/lxc-create.png) | [![Каталог шаблонов ОС](../docs/screenshots/lxc-templates.png)](../docs/screenshots/lxc-templates.png) |
 
-## Хранилища
+### Хранилища
 
 [![Типы хранилищ, доступность и заполнение](../docs/screenshots/storage.png)](../docs/screenshots/storage.png)
 
-## Журнал задач
+### Журнал задач
 
 | Операции на узле | Журнал выбранной операции |
 | --- | --- |
 | [![Журнал задач](../docs/screenshots/tasks.png)](../docs/screenshots/tasks.png) | [![Вывод операции запуска контейнера](../docs/screenshots/task-detail.png)](../docs/screenshots/task-detail.png) |
 
-## Настройки
+### Настройки
 
 [![Настройки с выбором языка интерфейса, сохранёнными серверами и текущим сеансом](../docs/screenshots/connections.png)](../docs/screenshots/connections.png)
 

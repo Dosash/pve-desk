@@ -59,7 +59,7 @@ function recordSample(d) {
     memtotal: d.status.memory?.total,
   });
 }
-const pages = {
+const pages = /* i18n-keys */ {
   overview: ['Node overview', 'layout-dashboard'],
   guests: ['VMs and containers', 'layers'],
   storage: ['Storage', 'hard-drive'],
@@ -67,7 +67,7 @@ const pages = {
   tasks: ['Task log', 'list-checks'],
   settings: ['Settings', 'settings-2'],
 };
-const statuses = {
+const statuses = /* i18n-keys */ {
   running: 'Running',
   stopped: 'Stopped',
   paused: 'Paused',
@@ -77,34 +77,10 @@ const statuses = {
   unknown: 'Unknown',
   suspended: 'Paused',
 };
-const actions = {
+const actions = /* i18n-keys */ {
   start: ['Start', 'play'],
   shutdown: ['Shut down', 'power'],
   reboot: ['Reboot', 'rotate-cw'],
-};
-const taskNames = {
-  vzstart: 'Start container',
-  vzstop: 'Stop container',
-  vzshutdown: 'Shut down container',
-  vzreboot: 'Reboot container',
-  qmstart: 'Start VM',
-  qmshutdown: 'Shut down VM',
-  qmstop: 'Stop VM',
-  qmreboot: 'Reboot VM',
-  vzdump: 'Backup',
-  aptupdate: 'Update package list',
-  vncshell: 'Node console',
-  vncproxy: 'VM console',
-  vzcreate: 'Create LXC container',
-  vzclone: 'Clone container',
-  vzmigrate: 'Migrate container',
-  vzmount: 'Mount container',
-  startall: 'Start guests',
-  stopall: 'Shut down guests',
-  spiceproxy: 'SPICE console',
-  termproxy: 'Terminal',
-  download: 'Download file',
-  imgcopy: 'Copy image',
 };
 const esc = (value) =>
   String(value ?? '').replace(
@@ -154,6 +130,11 @@ const pill = (status) =>
   `<span class="pill ${['running', 'online', 'available'].includes(status) ? 'green' : ''}"><i></i>${esc((Object.hasOwn(statuses, status) ? tr(statuses[status]) : status) || '—')}</span>`;
 const btn = (action, label, ico, cls = '', extra = '') =>
   `<button type="button" class="btn ${cls}" data-act="${action}" ${extra}>${ico ? icon(ico, 16) : ''}${esc(label)}</button>`;
+function setBusy(control, busy) {
+  control.disabled = busy;
+  if (busy) control.setAttribute('aria-busy', 'true');
+  else control.removeAttribute('aria-busy');
+}
 const empty = (msg) => `<div class="empty">${esc(msg)}</div>`;
 const bar = (value, color = '') =>
   `<div class="bar ${color}"><i style="width:${Math.min(100, Math.max(0, Number(value) || 0))}%"></i></div>`;
@@ -211,7 +192,7 @@ function loginView(message = '', { adding = !state.connection.origin, totp = fal
     <label for="username">${tr('User')}</label>
     <div class="input-wrap">${icon('user-round', 17)}<input id="username" name="username" value="${esc(username)}" autocomplete="username" placeholder="root@pam" autocapitalize="none" spellcheck="false" required></div>
     <label for="password">${tr('Password')}</label>
-    <div class="input-wrap">${icon('lock-keyhole', 17)}<input id="password" name="password" type="password" autocomplete="current-password" placeholder="${tr('Enter password')}" required><button type="button" class="iconbtn" data-act="show-password" title="${tr('Show password')}" aria-label="${tr('Show password')}">${icon('eye', 17)}</button></div>`;
+    <div class="input-wrap">${icon('lock-keyhole', 17)}<input id="password" name="password" type="password" autocomplete="current-password" placeholder="${esc(tr('Enter password'))}" required><button type="button" class="iconbtn" data-act="show-password" title="${esc(tr('Show password'))}" aria-label="${esc(tr('Show password'))}">${icon('eye', 17)}</button></div>`;
   root.innerHTML = `<section class="signin">
     <header class="signin-header">${brand()}${serverPicker}${!adding ? btn('web', tr('Proxmox web interface'), 'external-link', 'web-link') : ''}</header>
     <div class="signin-layout">
@@ -253,10 +234,10 @@ async function checkForUpdate() {
 
 function shell() {
   const nav = (key) =>
-    `<button class="nav ${state.page === key ? 'selected' : ''}" data-nav="${key}" title="${tr(pages[key][0])}" aria-label="${tr(pages[key][0])}" ${state.page === key ? 'aria-current="page"' : ''}>${icon(pages[key][1], 19)}<span>${tr(pages[key][0])}</span></button>`;
+    `<button class="nav ${state.page === key ? 'selected' : ''}" data-nav="${key}" title="${esc(tr(pages[key][0]))}" aria-label="${esc(tr(pages[key][0]))}" ${state.page === key ? 'aria-current="page"' : ''}>${icon(pages[key][1], 19)}<span>${tr(pages[key][0])}</span></button>`;
   root.innerHTML = `<div class="workspace"><aside class="sidebar">${brand()}<div class="context"><span class="context-mark">${icon('server', 19)}</span><div><strong>${tr('Local server')}</strong><small>${esc(new URL(state.connection.origin).hostname)}</small></div></div>
-    <nav aria-label="${tr('Navigation')}">${['overview', 'guests', 'storage', 'backups', 'tasks'].map(nav).join('')}</nav><div class="side-bottom">${nav('settings')}
-    <div class="account"><div class="avatar">${icon('user-round', 18)}</div><div><strong>${esc(state.username)}</strong><small>${tr('Account')}</small></div><button class="iconbtn" data-act="logout" aria-label="${tr('Sign out')}" title="${tr('Sign out')}">${icon('log-out', 16)}</button></div>
+    <nav aria-label="${esc(tr('Navigation'))}">${['overview', 'guests', 'storage', 'backups', 'tasks'].map(nav).join('')}</nav><div class="side-bottom">${nav('settings')}
+    <div class="account"><div class="avatar">${icon('user-round', 18)}</div><div><strong>${esc(state.username)}</strong><small>${tr('Account')}</small></div><button class="iconbtn" data-act="logout" aria-label="${esc(tr('Sign out'))}" title="${esc(tr('Sign out'))}">${icon('log-out', 16)}</button></div>
     <div class="release-footer">${releaseFooter()}</div></div></aside>
     <div class="workarea"><header class="toolbar"><div class="crumb">${icon('server', 16)}<span id="active-node"></span>${icon('chevron-right', 13)}<b id="crumb"></b></div><div class="head-right"><span id="connection-state"></span><span class="divider"></span>${btn('web', tr('Web interface'), 'external-link', 'plain')}</div></header>
     <div id="scroll"><div class="content"><div id="heading"></div><div id="alert"></div><div id="page"></div></div></div></div></div>`;
@@ -268,7 +249,7 @@ function paint() {
   const data = state.data;
   const switchingNode = Boolean(wantedNode && data && data.node.node !== wantedNode);
   setContent($('#active-node'), data?.nodes.length > 1
-    ? `<select id="node-select" aria-label="${tr('Active node')}">${data.nodes.map((n) =>
+    ? `<select id="node-select" aria-label="${esc(tr('Active node'))}">${data.nodes.map((n) =>
         `<option value="${esc(n.node)}" ${n.node === (wantedNode || data.node.node) ? 'selected' : ''}>${esc(n.node)}</option>`).join('')}</select>`
     : esc(data?.node.node ?? 'Proxmox VE'));
   setContent(
@@ -277,7 +258,7 @@ function paint() {
   );
   setContent(
     $('#heading'),
-    `<div><h1>${tr(pages[state.page][0])}</h1><div class="subtitle">${
+    `<div><h1 id="page-title">${tr(pages[state.page][0])}</h1><div class="subtitle">${
       {
         overview: tr('Server health and performance'),
         guests: tr('Virtual machines and containers on this node'),
@@ -363,14 +344,14 @@ function chart() {
       }
       return `<path class="series-${key}" d="${parts.join(' ')}" fill="none" vector-effect="non-scaling-stroke" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
     }
-    graph = `<div class="chart-frame"><div class="y-axis"><span>100%</span><span>50%</span><span>0%</span></div><div class="plot"><svg viewBox="0 0 600 110" preserveAspectRatio="none" role="img" aria-label="${tr('CPU and RAM usage in percent over the last hour')}">${[5, 30, 55, 80, 105].map((y) => `<line x1="0" x2="600" y1="${y}" y2="${y}" vector-effect="non-scaling-stroke" class="chart-grid"/>`).join('')}${pathFor('ram')}${pathFor('cpu')}</svg>
+    graph = `<div class="chart-frame"><div class="y-axis"><span>100%</span><span>50%</span><span>0%</span></div><div class="plot"><svg viewBox="0 0 600 110" preserveAspectRatio="none" role="img" aria-label="${esc(tr('CPU and RAM usage in percent over the last hour'))}">${[5, 30, 55, 80, 105].map((y) => `<line x1="0" x2="600" y1="${y}" y2="${y}" vector-effect="non-scaling-stroke" class="chart-grid"/>`).join('')}${pathFor('ram')}${pathFor('cpu')}</svg>
     <div class="x-axis">${[0, 0.25, 0.5, 0.75, 1].map((p) => `<span>${timeOf((start + p * (end - start)) * 1000)}</span>`).join('')}</div></div></div>`;
   }
   return `<section class="card chart"><div class="card-head"><h2>${tr('Node load')}</h2><span class="period">${icon('clock-3', 13)} ${tr('Last hour')}</span></div>${labels}${graph}</section>`;
 }
 function storageSummary() {
   const list = stores();
-  return `<section class="card storage-summary"><div class="card-head"><h2>${tr('Storage')}</h2><button class="iconbtn" data-nav="storage" title="${tr('All storage')}" aria-label="${tr('All storage')}">${icon('arrow-up-right', 17)}</button></div>
+  return `<section class="card storage-summary"><div class="card-head"><h2>${tr('Storage')}</h2><button class="iconbtn" data-nav="storage" title="${esc(tr('All storage'))}" aria-label="${esc(tr('All storage'))}">${icon('arrow-up-right', 17)}</button></div>
     ${
       list.length
         ? list
@@ -399,7 +380,7 @@ function overview() {
     ${metric(tr('Root disk'), 'hard-drive', fmtPct(pct(disk.used ?? n.disk, disk.total ?? n.maxdisk)), tr('{used} of {total}', { used: bytes(disk.used ?? n.disk), total: bytes(disk.total ?? n.maxdisk) }))}
     ${metric(tr('Node guests'), 'layers', num(g.length), tr('{running} of {total} running', { running, total: g.length }))}</div></section>
     <div class="charts">${chart()}${storageSummary()}</div>
-    <section class="card guest-card"><div class="card-head"><div class="title-count"><h2>${pinned.length ? tr('Pinned guests') : tr('VMs and containers')}</h2><span class="count">${pinned.length || g.length}</span></div><button class="linkbtn" data-nav="guests">${tr('All resources')} ${icon('chevron-right', 14)}</button></div>${guestRows(pinned.length ? pinned : g.slice(0, 5))}</section>`
+    <section class="card guest-card"><div class="card-head"><div class="title-count"><h2 id="overview-guests">${pinned.length ? tr('Pinned guests') : tr('VMs and containers')}</h2><span class="count">${pinned.length || g.length}</span></div><button class="linkbtn" data-nav="guests">${tr('All resources')} ${icon('chevron-right', 14)}</button></div>${guestRows(pinned.length ? pinned : g.slice(0, 5), 'overview-guests')}</section>`
   );
 }
 function favoriteButton(g) {
@@ -407,10 +388,10 @@ function favoriteButton(g) {
   const label = esc(tr(pinned ? 'Unpin {name} from overview' : 'Pin {name} to overview', { name: guestName(g) }));
   return `<button type="button" class="iconbtn guest-pin" data-act="pin-guest" data-id="${esc(g.id)}" aria-pressed="${pinned}" aria-label="${label}" title="${label}">${icon('star', 16)}</button>`;
 }
-function guestRows(list) {
+function guestRows(list, headingId = 'page-title') {
   if (!list.length) return empty(guests().length ? tr('No results. Try another search or filter.') : tr('This node has no virtual machines or containers yet.'));
-  return `<div class="table-scroll"><table><thead><tr><th>${tr('Resource name')}</th><th>ID</th><th>${tr('Type')}</th><th>${tr('Status')}</th><th>${tr('Memory')}</th><th></th></tr></thead><tbody>
-    ${list.map((g) => `<tr data-guest="${esc(g.id)}"><td><div class="guest-name-cell">${favoriteButton(g)}<button class="resource-name" data-guest="${esc(g.id)}"><span class="mini-tile ${g.type === 'lxc' ? 'blue' : 'violet'}">${icon(g.type === 'lxc' ? 'box' : 'monitor', 16)}</span>${esc(guestName(g))}</button></div></td><td class="mono">${g.vmid}</td><td><span class="tag">${g.template ? tr('Template ·') + ' ' : ''}${guestType(g)}</span></td><td>${pill(g.status)}</td><td>${bytes(g.mem)}</td><td>${icon('chevron-right', 14)}</td></tr>`).join('')}</tbody></table></div>`;
+  return `<div class="table-scroll"><table aria-labelledby="${headingId}"><thead><tr><th scope="col">${tr('Resource name')}</th><th scope="col">ID</th><th scope="col">${tr('Type')}</th><th scope="col">${tr('Status')}</th><th scope="col">${tr('Memory')}</th></tr></thead><tbody>
+    ${list.map((g) => `<tr data-guest="${esc(g.id)}"><td><div class="guest-name-cell">${favoriteButton(g)}<button class="resource-name" data-guest="${esc(g.id)}"><span class="mini-tile ${g.type === 'lxc' ? 'blue' : 'violet'}">${icon(g.type === 'lxc' ? 'box' : 'monitor', 16)}</span>${esc(guestName(g))}</button></div></td><td class="mono">${g.vmid}</td><td><span class="tag">${g.template ? tr('Template ·') + ' ' : ''}${guestType(g)}</span></td><td>${pill(g.status)}</td><td><div class="row-end">${bytes(g.mem)}${icon('chevron-right', 14)}</div></td></tr>`).join('')}</tbody></table></div>`;
 }
 function filteredGuests() {
   const term = state.query.trim().toLowerCase();
@@ -428,7 +409,7 @@ function guestPage() {
   ];
   const create = state.filter !== 'qemu' ? btn('new-container', tr('Create container'), 'box', 'primary',
     state.data?.node.status === 'online' && !state.offline ? '' : 'disabled') : '';
-  return `<section class="card guest-card"><div class="filters"><div class="segments" role="group" aria-label="${tr('Resource type')}">${filters.map(([k, v]) => `<button class="${state.filter === k ? 'active' : ''}" aria-pressed="${state.filter === k}" data-filter="${k}">${v}</button>`).join('')}</div><div class="guest-tools"><label class="search">${icon('search', 16)}<input id="search" placeholder="${tr('Search by name or ID')}" aria-label="${tr('Search by name or ID')}" value="${esc(state.query)}"></label>${create}</div></div><div id="guest-results">${guestRows(filteredGuests())}</div></section>`;
+  return `<section class="card guest-card"><div class="filters"><div class="segments" role="group" aria-label="${esc(tr('Resource type'))}">${filters.map(([k, v]) => `<button class="${state.filter === k ? 'active' : ''}" aria-pressed="${state.filter === k}" data-filter="${k}">${v}</button>`).join('')}</div><div class="guest-tools"><label class="search">${icon('search', 16)}<input id="search" placeholder="${esc(tr('Search by name or ID'))}" aria-label="${esc(tr('Search by name or ID'))}" value="${esc(state.query)}"></label>${create}</div></div><div id="guest-results">${guestRows(filteredGuests())}</div></section>`;
 }
 function storagePage() {
   return `<div class="storage-grid">${
@@ -439,20 +420,6 @@ function storagePage() {
       )
       .join('') || empty(tr('No storage available.'))
   }</div>`;
-}
-function taskResultPill(outcome) {
-  const [label, color] = taskResultStyles[outcome] || taskResultStyles.unknown;
-  return `<span class="pill ${color}"><i></i>${esc(tr(label))}</span>`;
-}
-function taskPage() {
-  const list = state.data.tasks;
-  if (state.data.unavailable.includes('tasks')) return empty(tr('Could not load the task log.'));
-  const rows = list.map((t) => `<tr data-task="${esc(t.upid)}">
-    <td><button data-task="${esc(t.upid)}" class="resource-name">${icon('terminal', 15)} ${esc((Object.hasOwn(taskNames, t.type) ? tr(taskNames[t.type]) : t.type))} ${esc(t.id || '')}</button></td>
-    <td>${tr('{date} at {time}', { date: dateOf(t.starttime * 1000), time: timeOf(t.starttime * 1000) })}</td><td class="mono">${esc(t.user)}</td>
-    <td>${taskResultPill(taskOutcome(t))}</td><td>${icon('chevron-right', 14)}</td></tr>`).join('');
-  return `<section class="card guest-card"><div class="card-head"><div class="title-count"><h2>${tr('Recent tasks')}</h2><span class="count">${list.length}</span></div></div>
-    ${list.length ? `<div class="table-scroll"><table><thead><tr><th>${tr('Operation')}</th><th>${tr('Start time')}</th><th>${tr('User')}</th><th>${tr('Result')}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : empty(tr('No tasks yet.'))}</section>`;
 }
 function settingsPage() {
   const d = state.data;
@@ -470,8 +437,8 @@ function settingsPage() {
       `<option value="${value}" ${value === state.connection.closeAction ? 'selected' : ''}>${label}</option>`).join('')}
   </select></label>
   <label class="close-setting">${tr('Task notifications when minimized')}<select id="task-notifications">
-    ${[['errors', 'Errors only'], ['all', 'All results'], ['off', 'Off']].map(([value, label]) =>
-      `<option value="${value}" ${value === (state.connection.taskNotifications || 'errors') ? 'selected' : ''}>${tr(label)}</option>`).join('')}
+    ${[['errors', tr('Errors only')], ['all', tr('All results')], ['off', tr('Off')]].map(([value, label]) =>
+      `<option value="${value}" ${value === (state.connection.taskNotifications || 'errors') ? 'selected' : ''}>${esc(label)}</option>`).join('')}
   </select></label>
   <div class="card-foot">${btn('logout', tr('Sign out of account'), 'log-out')}</div></section>
   <section class="card settings-card"><div class="card-head"><h2><span aria-hidden="true">💖</span> ${tr('Support the developer')}</h2></div>
@@ -524,19 +491,30 @@ function navigate(page) {
   if (page !== state.page && dialog.open) closeDialog();
   state.page = page;
   shell();
+  $('.nav[aria-current=page]').focus();
   $('#scroll').scrollTop = 0;
   refresh();
 }
+let dialogOpener;
+let focusedSelection;
 function closeDialog() {
   stopDialogWatch();
   if (dialog.open) dialog.close();
   dialog.replaceChildren();
+  if (dialogOpener?.isConnected) dialogOpener.focus();
+  dialogOpener = undefined;
 }
 const closeButton = () =>
-  `<button class="iconbtn" data-act="close" aria-label="${tr('Close')}">${icon('x', 19)}</button>`;
-function modal(html) {
+  `<button class="iconbtn" data-act="close" aria-label="${esc(tr('Close'))}">${icon('x', 19)}</button>`;
+function modal(html, initialFocus = '#dialog-title') {
+  const opening = !dialog.open;
+  if (opening) dialogOpener = document.activeElement;
   setContent(dialog, html);
-  if (!dialog.open) dialog.showModal();
+  if (opening) dialog.showModal();
+  if (opening || focusedSelection !== selection) {
+    $(initialFocus, dialog)?.focus();
+    focusedSelection = selection;
+  }
 }
 function details(items) {
   return `<dl>${items.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>`;
@@ -605,7 +583,7 @@ function renderBackupAttempt(attempt) {
 }
 function backupPage() {
   const { archives, storageIssues, attempts, taskIssue } = state.data.backups;
-  const messages = {
+  const messages = /* i18n-keys */ {
     noStores: 'No backup storage is visible to this account.',
     listForbidden: 'Access to the backup storage list was denied.',
     listUnavailable: 'The backup storage list is unavailable.',
@@ -629,7 +607,7 @@ function backupPage() {
   }).join('');
   return `${warnings.length ? `<div class="alert">${icon('triangle-alert', 17)}<div>${warnings.map(w => `<div>${esc(w)}</div>`).join('')}</div></div>` : ''}
     <section class="card guest-card backup-table"><div class="card-head"><div class="title-count"><h2>${tr('VMs and containers')}</h2><span class="count">${list.length}</span></div></div>
-    ${list.length ? `<div class="table-scroll"><table><thead><tr><th>${tr('Resource name')}</th><th>${tr('Last available backup')}</th><th>${tr('Latest backup attempt')}</th></tr></thead><tbody>${rows}</tbody></table></div>` : empty(tr('This node has no virtual machines or containers yet.'))}</section>`;
+    ${list.length ? `<div class="table-scroll"><table aria-labelledby="page-title"><thead><tr><th scope="col">${tr('Resource name')}</th><th scope="col">${tr('Last available backup')}</th><th scope="col">${tr('Latest backup attempt')}</th></tr></thead><tbody>${rows}</tbody></table></div>` : empty(tr('This node has no virtual machines or containers yet.'))}</section>`;
 }
 function showGuest(id) {
   const initial = guests().find((x) => x.id === id);
@@ -667,7 +645,7 @@ function showGuest(id) {
     }
   }
   const heading = (g) =>
-    `<div class="dialog-head"><div class="tile blue">${icon(g.type === 'lxc' ? 'box' : 'monitor', 22)}</div>${closeButton()}</div><div class="eyebrow">${guestType(g)} · ${g.vmid}</div><h2>${esc(guestName(g))}</h2>`;
+    `<div class="dialog-head"><div class="tile blue">${icon(g.type === 'lxc' ? 'box' : 'monitor', 22)}</div>${closeButton()}</div><div class="eyebrow">${guestType(g)} · ${g.vmid}</div><h2 id="dialog-title" tabindex="-1">${esc(guestName(g))}</h2>`;
   return watchDialog(heading(initial), async (current) => {
     if (Date.now() >= nextBackupRead && backupGeneration !== visibilityGeneration) void readBackup(current);
     const s = await call('guestStatus', id);
@@ -675,8 +653,9 @@ function showGuest(id) {
     const g = guests().find((x) => x.id === id) || initial;
     const seconds = Number(s.uptime);
     const canOpenConsole = s.status === 'running' && !g.template;
-    const consoleButton = g.template ? '' : btn('vm-console', openingConsole ? tr('Opening…') : tr('Console'),
-      'monitor', 'primary', canOpenConsole ? (openingConsole ? 'disabled' : '') : `disabled title="${tr('The console is available only for a running VM.')}"`);
+    const consoleWaiting = canOpenConsole && openingConsole;
+    const consoleButton = g.template ? '' : btn('vm-console', consoleWaiting ? tr('Opening…') : tr('Console'),
+      'monitor', 'primary', canOpenConsole ? (openingConsole ? 'disabled aria-busy="true"' : '') : `disabled title="${esc(tr('The console is available only for a running VM.'))}"`);
     const elapsed = finite(s.uptime)
       ? tr('{days} d {time}', { days: Math.floor(seconds / 86400), time: [Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, Math.floor(seconds) % 60].map((n) => String(n).padStart(2, '0')).join(':') })
       : '—';
@@ -697,7 +676,8 @@ function showGuest(id) {
     if (button) button.onclick = async () => {
       if (openingConsole || !canOpenConsole) return;
       openingConsole = true;
-      button.disabled = true;
+      setBusy(button, true);
+      button.lastChild.textContent = tr('Opening…');
       consoleError = '';
       $('#vm-console-error', dialog).hidden = true;
       try {
@@ -711,6 +691,11 @@ function showGuest(id) {
         }
       } finally {
         openingConsole = false;
+        // A status poll may already have disabled the console for a stopped VM.
+        if (current() && button.isConnected && button.ariaBusy === 'true') {
+          setBusy(button, false);
+          button.lastChild.textContent = tr('Console');
+        }
       }
     };
     return intervalMs;
@@ -727,51 +712,13 @@ function confirmPower(id, cmd) {
   if (!g || !Object.hasOwn(actions, cmd)) return;
   stopDialogWatch();
   modal(
-    `<div class="dialog-head"><div class="tile orange">${icon(actions[cmd][1], 22)}</div>${closeButton()}</div><h2>${tr(actions[cmd][0])} ${esc(guestName(g))}?</h2><p class="muted">${guestType(g)} ${g.vmid} · ${esc(g.node)}</p><p>${cmd === 'start' ? tr('Proxmox will start the guest.') : cmd === 'shutdown' ? tr('Proxmox will ask the guest to shut down gracefully.') : tr('Guest services will be unavailable during the reboot.')}</p><div class="modal-actions">${btn('close', tr('Cancel'), '')}${btn('power', tr(actions[cmd][0]), actions[cmd][1], 'primary', `data-id="${esc(id)}" data-cmd="${cmd}"`)}</div>`,
+    `<div class="dialog-head"><div class="tile orange">${icon(actions[cmd][1], 22)}</div>${closeButton()}</div><h2 id="dialog-title" tabindex="-1">${tr(actions[cmd][0])} ${esc(guestName(g))}?</h2><p class="muted">${guestType(g)} ${g.vmid} · ${esc(g.node)}</p><p>${cmd === 'start' ? tr('Proxmox will start the guest.') : cmd === 'shutdown' ? tr('Proxmox will ask the guest to shut down gracefully.') : tr('Guest services will be unavailable during the reboot.')}</p><div class="modal-actions">${btn('close', tr('Cancel'), '')}${btn('power', tr(actions[cmd][0]), actions[cmd][1], 'primary', `data-id="${esc(id)}" data-cmd="${cmd}"`)}</div>`,
+    '.modal-actions [data-act=close]',
   );
 }
-function taskDetail(node, upid, next) {
-  const head = `<div class="dialog-head"><div class="tile blue">${icon('terminal', 20)}</div>${closeButton()}</div><h2>${tr('Operation log')}</h2>`;
-  let cursor = 0;
-  let resultRetries = taskResultRetries;
-  return watchDialog(head, async (current) => {
-    const { status, log, more } = await call('task', node, upid, cursor);
-    if (!current()) return;
-    modal(
-      head +
-        details([
-          [tr('Operation'), (Object.hasOwn(taskNames, status.type) ? tr(taskNames[status.type]) : status.type)],
-          [tr('Node'), node],
-          [tr('Result'), taskLogResult(status, tr)],
-        ]) +
-        `<pre id="operation-log" aria-label="${tr('Operation output')}"></pre>` +
-        (next && !more && status.status === 'stopped' ? btn('task-next', next.label, 'arrow-right') : ''),
-    );
-    const box = $('#operation-log');
-    if (log.length) {
-      const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight <= 3;
-      const text = log.map((row) => row.t).join('\n');
-      if (!cursor) box.textContent = text;
-      else box.append(document.createTextNode('\n' + text));
-      cursor += log.length;
-      if (atEnd) box.scrollTop = box.scrollHeight;
-    } else if (!cursor) box.textContent = tr('The log is empty.');
-    const nextButton = $('[data-act=task-next]', dialog);
-    if (nextButton) nextButton.onclick = () => next.run(status.exitstatus === 'OK');
-    if (more) return 0;
-    if (status.status === 'stopped' && !status.exitstatus && resultRetries > 0) {
-      resultRetries--;
-      return taskPollInterval;
-    }
-    return status.status === 'running' ? intervalMs : null;
-  });
-}
 function setSigninBusy(busy) {
-  for (const control of root.querySelectorAll('.signin :is(input, select, button)')) control.disabled = busy;
+  for (const control of root.querySelectorAll('.signin :is(input, select, button)')) setBusy(control, busy);
 }
-window.desk.onTaskNotification((node, upid) => {
-  if (state.username) void taskDetail(node, upid);
-});
 document.addEventListener('submit', async (e) => {
   if (!['server-form', 'login-form', 'totp-form'].includes(e.target.id)) return;
   e.preventDefault();
@@ -827,14 +774,14 @@ document.addEventListener('input', (e) => {
 document.addEventListener('change', async (e) => {
   if (e.target.id === 'language-select') {
     const select = e.target;
-    select.disabled = true;
+    setBusy(select, true);
     try {
       applyLanguage(await call('setLanguage', select.value));
       if (state.username) shell();
       else signedOutConnections();
       $('#language-select').focus();
     } catch (error) {
-      select.disabled = false;
+      setBusy(select, false);
       select.value = i18n.language;
       toast(error.message);
     }
@@ -882,6 +829,7 @@ document.addEventListener('click', async (e) => {
   const el = e.target.closest('[data-nav],[data-act],[data-guest],[data-filter],[data-task]');
   if (!el || el.disabled) return;
   try {
+    if (el.matches('tr')) el.querySelector('.resource-name').focus();
     if (el.dataset.nav) return navigate(el.dataset.nav);
     if (el.dataset.guest) return await showGuest(el.dataset.guest);
     if (el.dataset.filter) {
@@ -889,15 +837,11 @@ document.addEventListener('click', async (e) => {
       paint();
       return;
     }
-    if (el.dataset.task !== undefined) {
-      const node = el.dataset.node || state.data.tasks.find((row) => row.upid === el.dataset.task)?.node;
-      if (node) return await taskDetail(node, el.dataset.task);
-      return;
-    }
+    if (el.dataset.task !== undefined) return await openTaskFromList(el);
     const { act, id, cmd } = el.dataset;
     if (act === 'pin-guest') {
       const gen = generation;
-      el.disabled = true;
+      setBusy(el, true);
       const favorites = await call('setGuestFavorite', id, el.getAttribute('aria-pressed') !== 'true');
       if (gen === generation && state.data) {
         state.data.favorites = favorites;
@@ -940,14 +884,14 @@ document.addEventListener('click', async (e) => {
       return;
     }
     if (act === 'logout') {
-      el.disabled = true;
+      setBusy(el, true);
       await call('logout');
       signedOut();
       return;
     }
     if (act === 'confirm-power') return confirmPower(id, cmd);
     if (act === 'power') {
-      el.disabled = true;
+      setBusy(el, true);
       const token = selection;
       const task = await call('power', id, cmd);
       toast(tr('Proxmox accepted the command.'));
@@ -965,7 +909,7 @@ document.addEventListener('click', async (e) => {
       }
       error.textContent = err.message;
     } else toast(err.message);
-    if (el.isConnected) el.disabled = false;
+    if (el.isConnected) setBusy(el, false);
   }
 });
 dialog.addEventListener('cancel', (e) => {

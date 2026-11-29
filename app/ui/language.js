@@ -25,14 +25,14 @@ function firstRunLanguage() {
   chooser.onclick = async (event) => {
     const button = event.target.closest('button');
     if (!button || button.disabled) return;
-    for (const choice of chooser.children) choice.disabled = true;
+    for (const choice of chooser.children) setBusy(choice, true);
     try {
       applyLanguage(await call('setLanguage', button.value));
       await startSession();
     } catch (error) {
       if (!chooser.isConnected) return toast(error.message);
       $('.language-welcome [role=alert]').textContent = error.message;
-      for (const choice of chooser.children) choice.disabled = false;
+      for (const choice of chooser.children) setBusy(choice, false);
     }
   };
 }

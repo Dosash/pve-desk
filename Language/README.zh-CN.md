@@ -4,9 +4,9 @@
 
 PVE Desk 是一款独立开发的 Proxmox VE 桌面客户端，适用于 Windows x64。你可以在同一个窗口中监控节点负载、管理虚拟机和创建 LXC 容器。应用界面支持简体中文、英语、俄语、德语和西班牙语。
 
-[![演示节点概览，显示 CPU 和内存使用率、存储空间以及虚拟机和容器](../docs/screenshots/zh-CN/overview.png)](GALLERY.zh-CN.md)
+[![演示节点概览，显示 CPU 和内存使用率、存储空间以及虚拟机和容器](../docs/screenshots/zh-CN/pinned-guests.png)](GALLERY.zh-CN.md)
 
-[查看全部 24 张截图](GALLERY.zh-CN.md)。图中的服务器地址、账号、性能指标和任务日志均为虚构的演示数据。
+[查看全部 32 张截图](GALLERY.zh-CN.md)。图中的服务器地址、账号、性能指标和任务日志均为虚构的演示数据。图集按版本标注截图。
 
 ## 安装
 
@@ -14,6 +14,8 @@ PVE Desk 是一款独立开发的 Proxmox VE 桌面客户端，适用于 Windows
 2. 如需校验下载文件，在 PowerShell 中运行 `Get-FileHash .\PVE-Desk-Setup-1.7.0-x64.exe -Algorithm SHA256`，将文件名换成实际下载的名称。将输出结果与 `SHA256SUMS.txt` 中对应的值进行比较。1.7.0 版安装程序没有数字签名。
 3. 安装时可选择语言。如需使用便携版，请将整个 ZIP 解压到可写文件夹，打开 `PVE Desk.exe`，然后在首次启动时选择语言。便携版将用户配置保存在应用旁的 `data/` 文件夹中。首次打开应用时，输入 Proxmox VE 节点的主机名或 IP 地址，默认端口为 8006。也可以指定端口，或输入完整的 HTTPS URL。
 4. 使用 Proxmox 账号登录。如果用户名中没有指定认证域，PVE Desk 会自动补上 `@pam`。如果账号使用 TOTP，请在输入密码后按提示输入身份验证器应用中的当前验证码。其他类型的第二因素请使用 Proxmox 网页界面。
+
+更新时，点击“有可用更新”打开新版本页面，并将下载文件的 SHA-256 与 `SHA256SUMS.txt` 中该文件的值进行比较。退出要更新的 PVE Desk。如果程序在系统托盘中运行，请从托盘菜单退出。更新安装版时，请运行新的安装程序。如果已安装的版本为 1.6.0 或更早版本，请在运行安装程序前退出所有其他 PVE Desk 实例，包括托盘中的便携版。这一步仅在此次升级时需要，以便旧版卸载程序安全运行。便携版请将 ZIP 解压到新的、可写的空文件夹，然后将旧的 `data/` 文件夹完整复制到新 EXE 所在的目录。使用同一 Windows 账号启动新版本，确认已保存的服务器和设置都在后，再删除旧文件夹。
 
 [![便携版首次启动时显示五种界面语言](../docs/screenshots/zh-CN/portable-language.png)](../docs/screenshots/zh-CN/portable-language.png)
 
@@ -51,7 +53,7 @@ PVE Desk 是一款独立开发的 Proxmox VE 桌面客户端，适用于 Windows
 
 ## 设置
 
-[![设置页显示界面语言、已保存的服务器和当前会话](../docs/screenshots/zh-CN/settings.png)](../docs/screenshots/zh-CN/settings.png)
+[![窗口最小化时的任务通知设置](../docs/screenshots/zh-CN/notification-settings.png)](../docs/screenshots/zh-CN/notification-settings.png)
 
 添加使用自签名证书的服务器时，PVE Desk 会显示证书的 SHA-256 指纹。确认前请与节点上的证书指纹核对。客户端会为每个地址单独保存指纹，并在发送凭据前进行验证。更换证书后，请在登录页选择**添加服务器**，输入原地址并核对新指纹。
 
@@ -72,6 +74,8 @@ PVE Desk 是一款独立开发的 Proxmox VE 桌面客户端，适用于 Windows
 [CloudTips](https://pay.cloudtips.ru/p/894f4248)（银行卡）
 
 ## 从源码构建
+
+[贡献指南](../CONTRIBUTING.md)
 
 在 Windows 上安装 Node.js 24 和 npm，然后在项目根目录运行以下命令。
 
