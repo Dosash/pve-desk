@@ -9,7 +9,7 @@ const api = require('./proxmox.cjs');
 const { latestBackupAttempt, nodeBackupSummary } = require('./backup-attempt.cjs');
 const { availableUpdate, repositoryURL, latestReleaseURL } = require('./releases.cjs');
 const { createOptions, createParams, downloadTemplate } = require('./create-container.cjs');
-const { createTaskMonitor, createTaskBalloons } = require('./task-notifications.cjs');
+const { createTaskMonitor, createTaskBalloons, taskNotification } = require('./task-notifications.cjs');
 const { checkConsoleAccess, openConsole, closeConsoles, updateConsoleTicket } = require('./console.cjs');
 
 app.setName('PVE Desk');
@@ -54,14 +54,14 @@ const taskBalloons = createTaskBalloons(() => new Tray(appIcon), ({ node, upid, 
   window.webContents.send('open-task-log', node, upid);
 });
 const taskMonitor = createTaskMonitor(async ({ node, upid }) =>
-  api.request(api.nodePath(node) + '/tasks/' + encodeURIComponent(upid) + '/status', await active()), (task, success) => {
-  const mode = preferences.current.taskNotifications;
+  api.request(api.nodePath(node) + '/tasks/' + encodeURIComponent(upid) + '/status', await active()), (task, result) => {
   if (quitting || !window || window.isDestroyed() || (window.isVisible() && !window.isMinimized())) return;
-  if (mode === 'off' || (mode === 'errors' && success)) return;
+  const notification = taskNotification(result, preferences.current.taskNotifications);
+  if (!notification) return;
   taskBalloons.show(task, {
-    title: tr(success ? 'Operation completed' : 'Operation failed'),
+    title: tr(notification.title),
     content: tr(task.operation) + ' · ' + task.target + '\n' + tr('Node') + ' ' + task.node,
-    iconType: success ? 'info' : 'error',
+    iconType: notification.iconType,
   });
 });
 

@@ -41,6 +41,7 @@
       "app/preferences.cjs",
       "app/language.cjs",
       "app/task-notifications.cjs",
+      "app/task-result.js",
       "app/i18n/*",
       "app/create-container.cjs",
       "app/console.cjs",
