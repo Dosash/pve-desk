@@ -1,7 +1,7 @@
 {
   "name": "pve-desk",
   "productName": "PVE Desk",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "description": "Настольный клиент для локального сервера Proxmox VE",
   "author": "PVE Desk",
   "license": "MIT",
@@ -41,6 +41,7 @@
       "app/preferences.cjs",
       "app/language.cjs",
       "app/task-notifications.cjs",
+      "app/task-result.js",
       "app/i18n/*",
       "app/create-container.cjs",
       "app/console.cjs",

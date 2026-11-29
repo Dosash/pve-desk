@@ -11,7 +11,7 @@ PVE Desk es un cliente de escritorio independiente para Proxmox VE en Windows x6
 ## Instalación
 
 1. Descarga el instalador de Windows (`PVE-Desk-Setup-<versión>-x64.exe`) o el ZIP portátil (`PVE-Desk-Portable-<versión>-x64.zip`) y el archivo `SHA256SUMS.txt` desde la [última versión](https://github.com/Dosash/pve-desk/releases/latest).
-2. Para verificar la descarga, ejecuta `Get-FileHash .\PVE-Desk-Setup-1.5.0-x64.exe -Algorithm SHA256` en PowerShell con el nombre del archivo que has descargado. Compara el resultado con la entrada correspondiente en `SHA256SUMS.txt`. El instalador de la versión 1.5.0 se distribuye sin firma digital.
+2. Para verificar la descarga, ejecuta `Get-FileHash .\PVE-Desk-Setup-1.5.1-x64.exe -Algorithm SHA256` en PowerShell con el nombre del archivo que has descargado. Compara el resultado con la entrada correspondiente en `SHA256SUMS.txt`. El instalador de la versión 1.5.1 se distribuye sin firma digital.
 3. Elige el idioma en el instalador. Para usar la versión portátil, extrae todo el ZIP en una carpeta con permiso de escritura y abre `PVE Desk.exe`. Elige tu idioma en el primer inicio. El perfil se guarda junto al ejecutable, en la carpeta `data/`. Al abrir la aplicación por primera vez, introduce el nombre de host o la dirección IP de tu nodo Proxmox VE. El puerto predeterminado es el 8006. También puedes indicar un puerto o introducir una URL HTTPS completa.
 4. Inicia sesión con tu cuenta de Proxmox. Si omites el dominio de autenticación, PVE Desk añade `@pam` al nombre de usuario. Para cuentas con segundo factor, utiliza la interfaz web de Proxmox.
 

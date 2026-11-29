@@ -2,17 +2,10 @@
 
 const { nodePath, request, latestGuestArchives } = require('./proxmox.cjs');
 const { tr } = require('./language.cjs');
+const { taskOutcome } = require('./task-result.js');
 
 const finishedLogs = new WeakMap();
 const recentTaskLimit = 50;
-
-function taskOutcome(task) {
-  if (task.status === 'OK') return 'success';
-  if (/^WARNINGS:\s*\d+/i.test(task.status)) return 'warning';
-  if (!task.endtime && (!task.status || task.status === 'RUNNING')) return 'running';
-  if (!task.status || /^(?:unknown|unexpected status|running)$/i.test(task.status)) return 'unknown';
-  return 'error';
-}
 
 // A batch task has no VMID in its UPID. Its overall exit status can belong to another guest.
 async function readGuestOutcomes(session, base, task, isCurrent) {

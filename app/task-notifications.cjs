@@ -1,15 +1,29 @@
+const { taskOutcome, taskResultRetries, taskPollInterval } = require('./task-result.js');
+
+const notifications = {
+  success: { title: 'Operation completed', iconType: 'info' },
+  warning: { title: 'Operation completed with warnings', iconType: 'warning' },
+  error: { title: 'Operation failed', iconType: 'error' },
+  unknown: { title: 'Result unknown', iconType: 'info' },
+};
+
+function taskNotification(result, mode) {
+  if (mode === 'off' || (mode === 'errors' && result !== 'error')) return null;
+  return notifications[result];
+}
+
 // Only watch tasks submitted by this instance while the same account is signed in.
 function createTaskMonitor(readStatus, completed) {
   const pending = new Map();
   function track(task) {
     if (typeof task.upid !== 'string' || !task.upid.startsWith('UPID:' + task.node + ':') || pending.has(task.upid)) return;
-    const watch = { delay: 2000 };
+    const watch = { delay: taskPollInterval, stopped: false, retriesLeft: taskResultRetries };
     pending.set(task.upid, watch);
     async function poll() {
       let status;
       try {
         status = await readStatus(task);
-        watch.delay = 2000;
+        watch.delay = taskPollInterval;
       } catch (error) {
         if (pending.get(task.upid) !== watch) return;
         if ([401, 403, 404].includes(error.status)) {
@@ -19,10 +33,12 @@ function createTaskMonitor(readStatus, completed) {
         watch.delay = Math.min(watch.delay * 2, 30000);
       }
       if (pending.get(task.upid) !== watch) return;
-      if (status?.status === 'stopped' && status.exitstatus) {
+      if (status?.status === 'stopped') watch.stopped = true;
+      if (watch.stopped && (status?.exitstatus || watch.retriesLeft === 0)) {
         pending.delete(task.upid);
-        completed(task, status.exitstatus === 'OK');
+        completed(task, status?.status === 'stopped' ? taskOutcome(status) : 'unknown');
       } else {
+        if (watch.stopped) watch.retriesLeft--;
         watch.timer = setTimeout(poll, watch.delay);
       }
     }
@@ -67,4 +83,4 @@ function createTaskBalloons(makeTray, openLog) {
   return { show, clear() { for (const close of visible) close(); } };
 }
 
-module.exports = { createTaskMonitor, createTaskBalloons };
+module.exports = { createTaskMonitor, createTaskBalloons, taskNotification };

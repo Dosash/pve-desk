@@ -26,6 +26,9 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run dist
+      - name: Verify portable first screen
+        shell: pwsh
+        run: ./scripts/check-first-screen.ps1
       - name: Verify Windows packages
         shell: pwsh
         run: |

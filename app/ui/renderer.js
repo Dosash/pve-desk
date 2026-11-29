@@ -436,13 +436,17 @@ function storagePage() {
       .join('') || empty(tr('No storage available.'))
   }</div>`;
 }
+function taskResultPill(outcome) {
+  const [label, color] = taskResultStyles[outcome] || taskResultStyles.unknown;
+  return `<span class="pill ${color}"><i></i>${esc(tr(label))}</span>`;
+}
 function taskPage() {
   const list = state.data.tasks;
   if (state.data.unavailable.includes('tasks')) return empty(tr('Could not load the task log.'));
   const rows = list.map((t) => `<tr data-task="${esc(t.upid)}">
     <td><button data-task="${esc(t.upid)}" class="resource-name">${icon('terminal', 15)} ${esc((Object.hasOwn(taskNames, t.type) ? tr(taskNames[t.type]) : t.type))} ${esc(t.id || '')}</button></td>
     <td>${tr('{date} at {time}', { date: dateOf(t.starttime * 1000), time: timeOf(t.starttime * 1000) })}</td><td class="mono">${esc(t.user)}</td>
-    <td><span class="pill ${t.status === 'OK' ? 'green' : t.endtime ? 'error' : 'amber'}"><i></i>${t.status === 'OK' ? tr('Successful') : t.endtime ? tr('Error') : tr('In progress')}</span></td><td>${icon('chevron-right', 14)}</td></tr>`).join('');
+    <td>${taskResultPill(taskOutcome(t))}</td><td>${icon('chevron-right', 14)}</td></tr>`).join('');
   return `<section class="card guest-card"><div class="card-head"><div class="title-count"><h2>${tr('Recent tasks')}</h2><span class="count">${list.length}</span></div></div>
     ${list.length ? `<div class="table-scroll"><table><thead><tr><th>${tr('Operation')}</th><th>${tr('Start time')}</th><th>${tr('User')}</th><th>${tr('Result')}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : empty(tr('No tasks yet.'))}</section>`;
 }
@@ -462,7 +466,7 @@ function settingsPage() {
       `<option value="${value}" ${value === state.connection.closeAction ? 'selected' : ''}>${label}</option>`).join('')}
   </select></label>
   <label class="close-setting">${tr('Task notifications when minimized')}<select id="task-notifications">
-    ${[['errors', 'Errors only'], ['all', 'Successes and errors'], ['off', 'Off']].map(([value, label]) =>
+    ${[['errors', 'Errors only'], ['all', 'All results'], ['off', 'Off']].map(([value, label]) =>
       `<option value="${value}" ${value === (state.connection.taskNotifications || 'errors') ? 'selected' : ''}>${tr(label)}</option>`).join('')}
   </select></label>
   <div class="card-foot">${btn('logout', tr('Sign out of account'), 'log-out')}</div></section>
@@ -574,13 +578,8 @@ function watchDialog(head, read, loading = empty(tr('Loading data…'))) {
 const backupDate = (seconds) => new Date(seconds * 1000).toLocaleString(i18n.language, { dateStyle: 'medium', timeStyle: 'short' });
 function renderBackupAttempt(attempt) {
   if (!attempt) return esc(tr('No entry for this VM in recent backup tasks'));
-  const styles = {
-    success: ['Successful', 'green'], error: ['Error', 'error'], warning: ['With warnings', 'amber'],
-    running: ['In progress', 'amber'], unknown: ['Unknown', ''],
-  };
-  const [label, color] = styles[attempt.state] || styles.unknown;
   const started = tr('Job started {date}', { date: backupDate(attempt.starttime) });
-  return `<span class="pill ${color}"><i></i>${esc(tr(label))}</span>
+  return `${taskResultPill(attempt.state)}
     <small>${esc(started)}</small>
     ${attempt.detail ? `<span class="backup-detail">${esc(attempt.detail)}</span>` : ''}
     <button type="button" class="linkbtn" data-task="${esc(attempt.upid)}" data-node="${esc(attempt.node)}">${esc(tr('Open task log'))} ${icon('chevron-right', 13)}</button>`;
@@ -706,6 +705,7 @@ function confirmPower(id, cmd) {
 function taskDetail(node, upid, next) {
   const head = `<div class="dialog-head"><div class="tile blue">${icon('terminal', 20)}</div>${closeButton()}</div><h2>${tr('Operation log')}</h2>`;
   let cursor = 0;
+  let resultRetries = taskResultRetries;
   return watchDialog(head, async (current) => {
     const { status, log, more } = await call('task', node, upid, cursor);
     if (!current()) return;
@@ -714,7 +714,7 @@ function taskDetail(node, upid, next) {
         details([
           [tr('Operation'), (Object.hasOwn(taskNames, status.type) ? tr(taskNames[status.type]) : status.type)],
           [tr('Node'), node],
-          [tr('Result'), status.exitstatus || tr('In progress')],
+          [tr('Result'), taskLogResult(status, tr)],
         ]) +
         `<pre id="operation-log" aria-label="${tr('Operation output')}"></pre>` +
         (next && !more && status.status === 'stopped' ? btn('task-next', next.label, 'arrow-right') : ''),
@@ -731,6 +731,10 @@ function taskDetail(node, upid, next) {
     const nextButton = $('[data-act=task-next]', dialog);
     if (nextButton) nextButton.onclick = () => next.run(status.exitstatus === 'OK');
     if (more) return 0;
+    if (status.status === 'stopped' && !status.exitstatus && resultRetries > 0) {
+      resultRetries--;
+      return taskPollInterval;
+    }
     return status.status === 'running' ? intervalMs : null;
   });
 }
