@@ -1,11 +1,12 @@
 const { app, BrowserWindow, ipcMain, net, safeStorage, shell, dialog, Menu, Tray } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs/promises');
-const { readFileSync, mkdirSync } = require('node:fs');
+const { readFileSync } = require('node:fs');
 const language = require('./language.cjs');
 const { tr } = language;
 const { pathToFileURL } = require('node:url');
 const api = require('./proxmox.cjs');
+const { Preferences, preparePortableProfile, closeActions, taskNotificationModes } = require('./preferences.cjs');
 const { latestBackupAttempt, nodeBackupSummary } = require('./backup-attempt.cjs');
 const { availableUpdate, repositoryURL, latestReleaseURL } = require('./releases.cjs');
 const { createOptions, createParams, downloadTemplate } = require('./create-container.cjs');
@@ -25,12 +26,18 @@ if (app.isPackaged) {
     if (error.code !== 'ENOENT') throw error;
     portable = true;
     const profile = path.join(path.dirname(process.execPath), 'data');
-    mkdirSync(profile, { recursive: true });
-    app.setPath('userData', profile);
-    app.setPath('sessionData', profile);
+    try {
+      preparePortableProfile(profile);
+      app.setPath('userData', profile);
+      app.setPath('sessionData', profile);
+    } catch (profileError) {
+      language.activate(language.resolveLanguage(Intl.DateTimeFormat().resolvedOptions().locale));
+      dialog.showErrorBox('PVE Desk', tr('PVE Desk cannot write its portable profile. Extract the ZIP to a writable folder, such as Documents, and run PVE Desk there.') + '\n\n' + profileError.message);
+      return app.exit(1);
+    }
   }
 }
-const preferences = require('./preferences.cjs');
+const preferences = new Preferences(app.getPath('userData'));
 let currentLanguage;
 const appIcon = path.join(__dirname, 'assets', 'desk.ico');
 const documentPath = path.join(__dirname, 'ui', 'index.html');
@@ -299,12 +306,12 @@ handle('removeServer', async (origin) => {
   return replaceSavedServer(previous, null);
 });
 handle('setCloseAction', (closeAction) => {
-  if (!preferences.closeActions.includes(closeAction)) throw new Error(tr('Choose what happens when closing the window.'));
+  if (!closeActions.includes(closeAction)) throw new Error(tr('Choose what happens when closing the window.'));
   preferences.save({ closeAction });
   return closeAction;
 });
 handle('setTaskNotifications', (mode) => {
-  if (!preferences.taskNotificationModes.includes(mode)) throw new Error(tr('Invalid notification setting.'));
+  if (!taskNotificationModes.includes(mode)) throw new Error(tr('Invalid notification setting.'));
   preferences.save({ taskNotifications: mode });
   if (mode === 'off') {
     taskMonitor.clear();
@@ -547,9 +554,15 @@ else {
     .then(async () => {
       Menu.setApplicationMenu(null);
       currentLanguage = language.activate(installedLanguage || language.resolveLanguage(app.getLocale()));
-      preferences.load();
+      const loaded = preferences.load((backup) => dialog.showMessageBoxSync({
+        type: 'warning', title: 'PVE Desk', message: tr('The saved server list is damaged. Open PVE Desk with an empty list?'),
+        detail: tr('The original settings will be kept at {backup}. Add each server again and verify its certificate.', { backup }),
+        buttons: [tr('Open with an empty list'), tr('Quit')], defaultId: 1, cancelId: 1, noLink: true,
+      }) === 0);
+      if (!loaded) return app.quit();
       if (preferences.current.language) currentLanguage = language.activate(preferences.current.language);
-      await restore();
+      if (preferences.server) await restore();
+      else await storeTicket(null);
       tray = new Tray(appIcon);
       tray.setToolTip('PVE Desk');
       updateTrayMenu();
