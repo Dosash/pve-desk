@@ -13,7 +13,7 @@ function taskNotification(result, mode) {
 }
 
 // Only watch tasks submitted by this instance while the same account is signed in.
-function createTaskMonitor(readStatus, completed) {
+function createTaskMonitor(readStatus, completed, onReadError = () => {}) {
   const pending = new Map();
   function track(task) {
     if (typeof task.upid !== 'string' || !task.upid.startsWith('UPID:' + task.node + ':') || pending.has(task.upid)) return;
@@ -26,6 +26,7 @@ function createTaskMonitor(readStatus, completed) {
         watch.delay = taskPollInterval;
       } catch (error) {
         if (pending.get(task.upid) !== watch) return;
+        onReadError(error);
         if ([401, 403, 404].includes(error.status)) {
           pending.delete(task.upid);
           return;
@@ -53,10 +54,16 @@ function createTaskMonitor(readStatus, completed) {
 
 // Windows identifies a balloon click by its notification-area icon. Give concurrent
 // messages separate icons so each click identifies its own task, also in portable mode.
-function createTaskBalloons(makeTray, openLog) {
+function createTaskBalloons(makeTray, openLog, onError = () => {}) {
   const visible = new Set();
   function show(task, options) {
-    const balloon = makeTray();
+    let balloon;
+    try {
+      balloon = makeTray();
+    } catch (error) {
+      onError(error);
+      return;
+    }
     const close = () => {
       if (!visible.delete(close)) return;
       clearTimeout(expiry);
@@ -76,8 +83,9 @@ function createTaskBalloons(makeTray, openLog) {
     try {
       balloon.setToolTip(options.title);
       balloon.displayBalloon({ ...options, respectQuietTime: true });
-    } catch {
+    } catch (error) {
       close();
+      onError(error);
     }
   }
   return { show, clear() { for (const close of visible) close(); } };

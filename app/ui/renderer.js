@@ -906,6 +906,10 @@ document.addEventListener('click', async (e) => {
     if (act === 'repository') return await call('openRepository');
     if (act === 'latest-release') return await call('openLatestRelease');
     if (act === 'cloudtips') return await call('openCloudTips');
+    if (act === 'copy-diagnostics') {
+      await call('copyDiagnostics');
+      return toast(tr('Diagnostics copied.'));
+    }
     if (act === 'settings') return signedOutConnections();
     if (act === 'connect-server') return await connectToSavedServer(el.dataset.origin);
     if (act === 'add-server' || act === 'edit-server') return showSavedServerForm(el.dataset.origin);

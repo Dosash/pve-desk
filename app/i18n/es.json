@@ -1,4 +1,6 @@
 {
+  "Copy diagnostics": "Copiar diagnóstico",
+  "Diagnostics copied.": "Diagnóstico copiado.",
   "The console is available only for a running VM.": "La consola solo está disponible para una VM en ejecución.",
   "Your account needs VM.Console permission for this VM.": "Tu cuenta necesita el permiso VM.Console para esta VM.",
   "Backups": "Copias de seguridad",

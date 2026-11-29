@@ -8,7 +8,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
 // Run the production preload, IPC handlers, preferences and ticket writes on an isolated profile.
-async function mainFixture(t) {
+async function mainFixture(t, configure) {
   const profile = await fs.mkdtemp(path.join(os.tmpdir(), 'pve-desk-test-'));
   const origins = ['https://pve.example.invalid', 'https://other.example.invalid'];
   await fs.writeFile(path.join(profile, 'connections.json'), JSON.stringify({
@@ -21,6 +21,7 @@ async function mainFixture(t) {
     setName() {}, setAppUserModelId() {}, requestSingleInstanceLock: () => true,
     getPath: () => profile, getLocale: () => 'en', getVersion: () => '1.0.0',
     whenReady: () => Promise.resolve(),
+    exit(code) { this.exitCode = code; },
   });
   let window, desk;
   const trays = [];
@@ -70,12 +71,14 @@ async function mainFixture(t) {
     safeStorage, dialog: { showErrorBox: (_title, message) => ready.reject(new Error(message)) },
     contextBridge: { exposeInMainWorld: (_name, api) => { desk = api; } },
     ipcRenderer, ipcMain: { handle: (name, handler) => handlers.set(name, handler) },
+    clipboard: { writeText(value) { this.text = value; } },
   };
   const originalLoad = Module._load;
   const stub = t.mock.method(Module, '_load', function (name, ...args) {
     return name === 'electron' ? electron : originalLoad.call(this, name, ...args);
   });
   try {
+    configure?.(electron, profile);
     for (const file of ['../app/console.cjs', '../app/main.cjs', '../app/preload.cjs'])
       delete require.cache[require.resolve(file)];
     require('../app/main.cjs');
@@ -85,10 +88,11 @@ async function mainFixture(t) {
     stub.mock.restore();
     t.after(async () => {
       app.emit('before-quit');
+      app.emit('quit');
       await fs.rm(profile, { recursive: true, force: true });
     });
   }
-  return { desk, window, trays, app, profile, origins, safeStorage };
+  return { desk, window, trays, app, profile, origins, safeStorage, handlers, ipcRenderer, clipboard: electron.clipboard };
 }
 
 module.exports = { mainFixture };

@@ -1,7 +1,11 @@
-const { app, BrowserWindow, ipcMain, net, safeStorage, shell, dialog, Menu, Tray } = require('electron');
+const { app, BrowserWindow, clipboard, ipcMain, net, safeStorage, shell, dialog, Menu, Tray } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const { readFileSync } = require('node:fs');
+const { createDiagnostics, installFatalHandlers } = require('./diagnostics.cjs');
+let portableProfile;
+const diagnostics = createDiagnostics(() => portableProfile || app.getPath('userData'));
+app.once('quit', installFatalHandlers(diagnostics, code => app.exit(code)));
 const language = require('./language.cjs');
 const { tr } = language;
 const { pathToFileURL } = require('node:url');
@@ -23,14 +27,18 @@ if (app.isPackaged) {
     const id = readFileSync(path.join(process.resourcesPath, 'installer-language'), 'utf8').trim();
     installedLanguage = installerLanguages[id];
   } catch (error) {
-    if (error.code !== 'ENOENT') throw error;
+    if (error.code !== 'ENOENT') {
+      diagnostics.record('startup', error);
+      throw error;
+    }
     portable = true;
-    const profile = path.join(path.dirname(process.execPath), 'data');
+    portableProfile = path.join(path.dirname(process.execPath), 'data');
     try {
-      preparePortableProfile(profile);
-      app.setPath('userData', profile);
-      app.setPath('sessionData', profile);
+      preparePortableProfile(portableProfile);
+      app.setPath('userData', portableProfile);
+      app.setPath('sessionData', portableProfile);
     } catch (profileError) {
+      diagnostics.record('portable-profile', profileError);
       language.activate(language.resolveLanguage(Intl.DateTimeFormat().resolvedOptions().locale));
       dialog.showErrorBox('PVE Desk', tr('PVE Desk cannot write its portable profile. Extract the ZIP to a writable folder, such as Documents, and run PVE Desk there.') + '\n\n' + profileError.message);
       return app.exit(1);
@@ -62,9 +70,10 @@ const taskBalloons = createTaskBalloons(() => new Tray(appIcon), ({ node, upid, 
   if (epoch !== generation || !session || quitting || !window || window.isDestroyed()) return;
   showWindow();
   window.webContents.send('open-task-log', node, upid);
-});
+}, error => diagnostics.record('task-notification', error));
 const taskMonitor = createTaskMonitor(async ({ node, upid }) =>
   api.request(api.nodePath(node) + '/tasks/' + encodeURIComponent(upid) + '/status', await active()), (task, result) => {
+  if (result === 'error' || result === 'unknown') diagnostics.record('task-result', result === 'error' ? 'failed' : 'unknown');
   if (quitting || !window || window.isDestroyed() || (window.isVisible() && !window.isMinimized())) return;
   const notification = taskNotification(result, preferences.current.taskNotifications);
   if (!notification) return;
@@ -73,7 +82,7 @@ const taskMonitor = createTaskMonitor(async ({ node, upid }) =>
     content: tr(task.operation) + ' · ' + task.target + '\n' + tr('Node') + ' ' + task.node,
     iconType: notification.iconType,
   });
-});
+}, error => diagnostics.record('task-poll', error));
 
 function watchSubmittedTask(generation, result, operation, target) {
   if (generation !== epoch) throw new Error(tr('The session has changed.'));
@@ -111,8 +120,8 @@ async function restore() {
       session = { ...saved, server };
       scheduleRenewal();
     } else await storeTicket(null);
-  } catch {
-    /* First launch and expired local credentials lead to sign-in. */
+  } catch (error) {
+    if (error.code !== 'ENOENT') diagnostics.record('restore-session', error);
   }
 }
 
@@ -146,13 +155,14 @@ function scheduleRenewal(retryDelay) {
       if (session === initial) scheduleRenewal(); // The system clock may have moved backwards.
     } catch (error) {
       if (session !== initial || quitting) return;
+      diagnostics.record('renew-session', error);
       if (error.status !== 401 && Date.now() - initial.issued < validAge) {
         scheduleRenewal(60000);
         return;
       }
       const cleared = clearSession();
       if (window && !window.isDestroyed()) window.webContents.send('session-ended');
-      await cleared.catch(() => process.emitWarning('Could not remove the saved session.'));
+      await cleared.catch(error => diagnostics.record('clear-session', error));
     }
   }, retryDelay ?? Math.max(0, due));
 }
@@ -240,6 +250,7 @@ function requireSignedOut() {
   if (session) throw new Error(tr('Sign out of the current account first.'));
 }
 handle('connection', connection);
+handle('copyDiagnostics', () => clipboard.writeText(diagnostics.report(app.getVersion())));
 handle('checkForUpdate', () => availableUpdate(app.getVersion(), (url, options) => net.fetch(url, options)));
 handle('openRepository', () => shell.openExternal(repositoryURL));
 handle('openLatestRelease', () => shell.openExternal(latestReleaseURL));
@@ -616,6 +627,9 @@ async function openWindow() {
     },
   });
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  window.webContents.on('render-process-gone', (_event, details) => {
+    if (details.reason !== 'clean-exit') diagnostics.record('renderer-gone', details.reason);
+  });
   window.webContents.on('will-navigate', (event, url) => {
     if (url !== localURL) event.preventDefault();
   });
@@ -630,9 +644,15 @@ async function openWindow() {
   }
   window.on('hide', pauseReads);
   window.on('minimize', pauseReads);
-  window.on('close', onWindowClose);
+  window.on('close', event => onWindowClose(event).catch(error => diagnostics.record('window-close', error)));
   window.on('session-end', () => { quitting = true; });
-  window.once('closed', closeConsoles);
+  window.once('closed', async () => {
+    try {
+      await closeConsoles();
+    } catch (error) {
+      diagnostics.record('close-consoles', error);
+    }
+  });
   await window.loadFile(documentPath);
 }
 
@@ -667,8 +687,9 @@ else {
       await openWindow();
     })
     .catch((err) => {
+      diagnostics.record('startup', err);
       dialog.showErrorBox('PVE Desk', err.message);
-      app.quit();
+      app.exit(1);
     });
   app.on('window-all-closed', () => app.quit());
 }

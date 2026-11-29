@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('desk', {
   getLanguage: invoke('getLanguage'),
   setLanguage: invoke('setLanguage'),
   connection: invoke('connection'),
+  copyDiagnostics: invoke('copyDiagnostics'),
   checkForUpdate: invoke('checkForUpdate'),
   openRepository: invoke('openRepository'),
   openLatestRelease: invoke('openLatestRelease'),

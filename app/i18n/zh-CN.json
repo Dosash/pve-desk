@@ -1,4 +1,6 @@
 {
+  "Copy diagnostics": "复制诊断信息",
+  "Diagnostics copied.": "已复制诊断信息。",
   "The console is available only for a running VM.": "仅可打开正在运行的虚拟机的控制台。",
   "Your account needs VM.Console permission for this VM.": "您的账户需要此虚拟机的 VM.Console 权限。",
   "Backups": "备份",

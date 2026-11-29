@@ -1,4 +1,6 @@
 {
+  "Copy diagnostics": "Скопировать диагностику",
+  "Diagnostics copied.": "Диагностика скопирована.",
   "The console is available only for a running VM.": "Консоль доступна только для работающей ВМ.",
   "Your account needs VM.Console permission for this VM.": "Для этой ВМ вашей учётной записи требуется право VM.Console.",
   "Backups": "Резервные копии",
