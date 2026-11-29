@@ -28,6 +28,7 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           "notes=$notes" >> $env:GITHUB_OUTPUT
       - run: npm ci
+      - run: npm run check
       - run: npm test
       - run: npm run dist
       - name: Launch portable and installed releases with clean profiles

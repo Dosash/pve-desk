@@ -1,3 +1,4 @@
+// @ts-check
 const { app, BrowserWindow, clipboard, ipcMain, net, safeStorage, shell, dialog, Menu, Tray } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs/promises');
@@ -41,7 +42,7 @@ if (app.isPackaged) {
       diagnostics.record('portable-profile', profileError);
       language.activate(language.resolveLanguage(Intl.DateTimeFormat().resolvedOptions().locale));
       dialog.showErrorBox('PVE Desk', tr('PVE Desk cannot write its portable profile. Extract the ZIP to a writable folder, such as Documents, and run PVE Desk there.') + '\n\n' + profileError.message);
-      return app.exit(1);
+      process.exit(1);
     }
   }
 }
@@ -51,7 +52,9 @@ const appIcon = path.join(__dirname, 'assets', 'desk.ico');
 const documentPath = path.join(__dirname, 'ui', 'index.html');
 const localURL = pathToFileURL(documentPath).href;
 const ticketFile = path.join(app.getPath('userData'), 'session.bin');
+/** @type {BrowserWindow} */
 let window;
+/** @type {Tray} */
 let tray;
 let quitting = false;
 let closePrompt = false;
@@ -493,7 +496,7 @@ handle('containerTemplateCatalog', node => readDialog(async (auth, signal) => {
 handle('downloadContainerTemplate', async (node, storage, template) => {
   const generation = epoch;
   const task = await downloadTemplate(await active(), selectedNode(node), storage, template);
-  return watchSubmittedTask(generation, task, 'Download template', template);
+  return watchSubmittedTask(generation, task, /* i18n-keys */ 'Download template', template);
 });
 handle('createContainer', async (node, input) => {
   const generation = epoch;
@@ -513,7 +516,7 @@ handle('createContainer', async (node, input) => {
       if (!error.status) throw new Error(error.message + ' ' + tr('Check the container list and task log before submitting again.'));
       throw error;
     }
-    return watchSubmittedTask(generation, { node, upid }, 'Create LXC container', params.vmid);
+    return watchSubmittedTask(generation, { node, upid }, /* i18n-keys */ 'Create LXC container', params.vmid);
   } finally {
     if (generation === epoch) inFlight.delete(key);
   }
@@ -549,7 +552,7 @@ handle('power', async (id, action) => {
     const current = await api.request(base + '/status/current', auth);
     if (current.status !== actions[action]) throw new Error(tr('The guest status has changed. Refresh the data.'));
     const upid = await api.request(base + '/status/' + action, auth, {});
-    const label = { start: 'Start', shutdown: 'Shut down', reboot: 'Reboot' }[action];
+    const label = /* i18n-keys */ { start: 'Start', shutdown: 'Shut down', reboot: 'Reboot' }[action];
     return watchSubmittedTask(generation, { upid, node: guest.node }, label, (guest.type === 'lxc' ? 'LXC ' : 'VM ') + guest.vmid);
   } finally {
     if (generation === epoch) inFlight.delete(id);

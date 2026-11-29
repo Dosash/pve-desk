@@ -2,7 +2,7 @@
 
 const taskResultRetries = 3;
 const taskPollInterval = 2000;
-const taskResultStyles = {
+const taskResultStyles = /* i18n-keys */ {
   success: ['Successful', 'green'],
   warning: ['With warnings', 'amber'],
   error: ['Error', 'error'],

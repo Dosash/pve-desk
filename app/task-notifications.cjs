@@ -1,6 +1,6 @@
 const { taskOutcome, taskResultRetries, taskPollInterval } = require('./task-result.js');
 
-const notifications = {
+const notifications = /* i18n-keys */ {
   success: { title: 'Operation completed', iconType: 'info' },
   warning: { title: 'Operation completed with warnings', iconType: 'warning' },
   error: { title: 'Operation failed', iconType: 'error' },
@@ -13,6 +13,7 @@ function taskNotification(result, mode) {
 }
 
 // Only watch tasks submitted by this instance while the same account is signed in.
+/** @param {(error: Error) => void} [onReadError] */
 function createTaskMonitor(readStatus, completed, onReadError = () => {}) {
   const pending = new Map();
   function track(task) {
@@ -54,6 +55,7 @@ function createTaskMonitor(readStatus, completed, onReadError = () => {}) {
 
 // Windows identifies a balloon click by its notification-area icon. Give concurrent
 // messages separate icons so each click identifies its own task, also in portable mode.
+/** @param {(error: Error) => void} [onError] */
 function createTaskBalloons(makeTray, openLog, onError = () => {}) {
   const visible = new Set();
   function show(task, options) {

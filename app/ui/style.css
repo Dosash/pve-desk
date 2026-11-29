@@ -33,7 +33,10 @@
 body, h1, h2, p, dl, dd { margin: 0; }
 button, input, select, textarea { color: inherit; font: inherit; }
 button { cursor: pointer; }
-button:disabled { cursor: wait; opacity: .6; }
+:root:lang(zh-CN), button[lang="zh-CN"] { font-family: Inter, 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif; }
+:lang(zh-CN):is(h1, h2) { letter-spacing: normal; }
+button:disabled { cursor: not-allowed; opacity: .6; }
+[aria-busy="true"]:disabled, [aria-busy="true"] button:disabled { cursor: wait; }
 :where(button, input, select, textarea, [tabindex]):focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
@@ -315,7 +318,8 @@ th, td { padding: 10px 12px; border-top: 1px solid #e3e7e3; }
 th { color: var(--muted); background: #f5f7f4; font-weight: 550; font-size: 11px; white-space: nowrap; }
 :is(td, th):first-child { padding-left: 20px; }
 :is(td, th):last-child { padding-right: 18px; }
-td:last-child { text-align: right; color: #859188; }
+.row-end { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+.row-end > .icon { color: #859188; }
 tbody tr { cursor: pointer; }
 tbody tr:hover, tbody tr:focus-within { background: #f4f6f2; }
 .resource-name { gap: 10px; padding: 1px 0; border: 0; background: transparent; font-size: 13px; font-weight: 590; text-align: left; overflow-wrap: anywhere; }
@@ -415,7 +419,6 @@ dialog:has(#ct-create) { width: min(650px, 94vw); }
 #ct-actions { margin-block: 18px; }
 #ct-actions .pill { margin-right: 5px; }
 #ct-actions .subtle { margin-left: auto; }
-#ct-actions :disabled { cursor: default; }
 .ct-sections { display: flex; gap: 18px; border-bottom: 1px solid var(--line); }
 .ct-sections button { background: none; border: 0; padding: 9px 0; border-bottom: 2px solid transparent; font-size: 13px; color: var(--muted); }
 .ct-sections button[aria-pressed=true] { border-color: var(--cpu); font-weight: 620; color: var(--ink); }

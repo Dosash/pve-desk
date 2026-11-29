@@ -4,9 +4,9 @@
 
 PVE Desk is an independent Windows x64 desktop client for Proxmox VE. You can monitor node load, manage virtual machines and create LXC containers from one window. The interface is available in English, Russian, German, Spanish and Simplified Chinese.
 
-[![Demo node overview with CPU and memory usage, storage and guests](docs/screenshots/en/overview.png)](docs/screenshots/README.md)
+[![Demo node overview with CPU and memory usage, storage and guests](docs/screenshots/en/pinned-guests.png)](docs/screenshots/README.md)
 
-[View all 24 screenshots](docs/screenshots/README.md). Server addresses, accounts, metrics and logs in the gallery are fictional.
+[View all 32 screenshots](docs/screenshots/README.md). Server addresses, accounts, metrics and logs in the gallery are fictional. The gallery lists the version for each group of images.
 
 ## Installation
 
@@ -14,6 +14,8 @@ PVE Desk is an independent Windows x64 desktop client for Proxmox VE. You can mo
 2. To verify the download, run `Get-FileHash .\PVE-Desk-Setup-1.7.0-x64.exe -Algorithm SHA256` in PowerShell, using the name of the file you downloaded. Compare the result with the entry in `SHA256SUMS.txt`. The version 1.7.0 installer is unsigned.
 3. Choose your language in the installer. For the portable version, extract the entire ZIP to a writable folder, run `PVE Desk.exe`, and choose a language on first launch. The portable version keeps its profile in the adjacent `data/` folder. On first launch, enter the hostname or IP address of your Proxmox VE node. The default port is 8006. You can also specify a port or enter a full HTTPS URL.
 4. Sign in with your Proxmox account. If you omit the authentication realm, PVE Desk appends `@pam`. If your account uses TOTP, enter the current code from your authenticator app when prompted. For other second factors, use the Proxmox web interface.
+
+To update, open the release from **Update available** and compare the SHA-256 of the new download with its entry in `SHA256SUMS.txt`. Quit the copy you are updating, using its tray menu if needed. To update an installed copy, run the new installer. If the installed version is 1.6.0 or earlier, first quit all other copies of PVE Desk, including portable copies in the tray. This one-time step lets the old uninstaller finish safely. For a portable copy, extract the ZIP to a new, empty, writable folder and copy the entire old `data/` folder next to the new EXE. Launch it on the same Windows account and check that your saved servers and settings appear before removing the old folder.
 
 [![Five language choices on the portable app’s first launch](docs/screenshots/en/portable-language.png)](docs/screenshots/en/portable-language.png)
 
@@ -51,7 +53,7 @@ To create a container, choose **Create container**. Select an OS template and st
 
 ## Settings
 
-[![Settings with the interface language selector, saved servers and current session](docs/screenshots/en/settings.png)](docs/screenshots/en/settings.png)
+[![Notifications for minimized windows in the connection settings](docs/screenshots/en/notification-settings.png)](docs/screenshots/en/notification-settings.png)
 
 When you add a server with a self-signed certificate, PVE Desk displays its SHA-256 fingerprint. Compare it with the fingerprint on the node before confirming. The app saves a fingerprint for each address and checks it before sending credentials. After a certificate change, choose **Add server** on the sign-in screen, enter the same address and verify the new fingerprint.
 
@@ -72,6 +74,8 @@ If PVE Desk has been useful to you, you can send me a tip as a thank-you.
 [CloudTips](https://pay.cloudtips.ru/p/894f4248) (card)
 
 ## Build from source
+
+[Contribution guide](CONTRIBUTING.md)
 
 For a task-to-file map and development commands in Russian, see [AGENTS.md](AGENTS.md).
 

@@ -164,7 +164,6 @@
   "Proxmox VE version": "Proxmox VE 版本",
   "TLS certificate fingerprint (SHA-256)": "TLS 证书指纹（SHA-256）",
   "Data refresh": "数据刷新",
-  "Every second while the app is open": "应用打开时每秒刷新",
   "Active node": "活动节点",
   "Ask every time": "每次询问",
   "Minimize to the system tray": "最小化到系统托盘",

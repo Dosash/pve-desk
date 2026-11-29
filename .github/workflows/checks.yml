@@ -4,6 +4,8 @@ on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: '27 5 * * 1'
 
 permissions:
   contents: read
@@ -20,9 +22,12 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci
+      - run: npm run check
       - run: npm test
+      - run: npm run audit:deps
 
   first-screen:
+    if: github.event_name != 'schedule'
     name: Windows packages and end-to-end UI
     runs-on: windows-latest
     timeout-minutes: 15

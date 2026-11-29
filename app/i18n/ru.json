@@ -164,7 +164,6 @@
   "Proxmox VE version": "Версия Proxmox VE",
   "TLS certificate fingerprint (SHA-256)": "Отпечаток TLS-сертификата (SHA-256)",
   "Data refresh": "Обновление данных",
-  "Every second while the app is open": "Ежесекундно, пока приложение открыто",
   "Active node": "Активный узел",
   "Ask every time": "Спрашивать каждый раз",
   "Minimize to the system tray": "Сворачивать в трей",

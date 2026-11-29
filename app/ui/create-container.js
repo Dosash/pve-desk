@@ -9,7 +9,7 @@ async function showCreateContainer(node, preferredTemplate) {
   const token = selection;
   const current = () => token === selection && dialog.open;
   const heading = `<header class="ct-heading"><span class="tile blue">${icon('box', 22)}</span>
-    <div><div class="eyebrow">${tr('Node')} ${esc(node)} · LXC</div><h2>${tr('Create container')}</h2></div>${closeButton()}</header>`;
+    <div><div class="eyebrow">${tr('Node')} ${esc(node)} · LXC</div><h2 id="dialog-title" tabindex="-1">${tr('Create container')}</h2></div>${closeButton()}</header>`;
   const show = (body) => modal(`<section id="ct-create">${heading}${body}</section>`);
   const retry = () => showCreateContainer(node, preferredTemplate);
   show(`<p role="status">${tr('Loading templates and node resources…')}</p>`);
@@ -48,7 +48,7 @@ async function showCreateContainer(node, preferredTemplate) {
       <label>${tr('Container ID')}<input type="number" name="vmid" min="100" max="999999999" required value="${esc(nextId)}"></label>
       <label>${tr('Hostname')}<input name="hostname" required maxlength="253" placeholder="web-01" autocomplete="off"></label>
       <label class="wide">${tr('OS template')}<select name="template" required>${selectOption('', tr('Choose a template'))}${templateList}</select></label>
-      <label class="wide">${tr('Root password')} <span class="muted">${tr('(optional)')}</span><input name="password" type="password" autocomplete="new-password" minlength="5" placeholder="${tr('At least 5 characters')}"></label>
+      <label class="wide">${tr('Root password')} <span class="muted">${tr('(optional)')}</span><input name="password" type="password" autocomplete="new-password" minlength="5" placeholder="${esc(tr('At least 5 characters'))}"></label>
     </fieldset>
     <fieldset class="create-fields"><legend>${tr('Resources')}</legend>
       <label>${tr('CPU cores')}<input type="number" name="cores" min="1" max="8192" required value="1"></label>
@@ -84,7 +84,7 @@ async function showCreateContainer(node, preferredTemplate) {
     for (const key of ['vmid', 'cores', 'memory', 'disk']) input[key] = Number(input[key]);
     input.hostname = input.hostname.trim();
     input.start = fields.start.checked;
-    submit.disabled = true;
+    setBusy(submit, true);
     submit.textContent = tr('Submitting…');
     const message = $('.create-error', form);
     message.textContent = '';
@@ -100,7 +100,7 @@ async function showCreateContainer(node, preferredTemplate) {
     } catch (error) {
       if (current()) {
         message.textContent = error.message;
-        submit.disabled = false;
+        setBusy(submit, false);
         submit.textContent = tr('Create container');
       }
     }
@@ -111,7 +111,7 @@ async function showTemplateCatalog(node, stores) {
   stopDialogWatch();
   const token = selection;
   const current = () => token === selection && dialog.open;
-  const head = `<div class="dialog-head"><div class="eyebrow">${tr('Node')} ${esc(node)}</div>${closeButton()}</div><h2>${tr('Download OS template')}</h2>`;
+  const head = `<div class="dialog-head"><div class="eyebrow">${tr('Node')} ${esc(node)}</div>${closeButton()}</div><h2 id="dialog-title" tabindex="-1">${tr('Download OS template')}</h2>`;
   modal(head + `<p role="status">${tr('Loading Proxmox catalog…')}</p>`);
   let catalog;
   let errorText;
@@ -133,7 +133,7 @@ async function showTemplateCatalog(node, stores) {
     event.preventDefault();
     const submit = $('[type=submit]', form);
     if (!submit || submit.disabled) return;
-    submit.disabled = true;
+    setBusy(submit, true);
     const { storage, template } = Object.fromEntries(new FormData(form));
     try {
       const task = await call('downloadContainerTemplate', node, storage, template);
@@ -144,7 +144,7 @@ async function showTemplateCatalog(node, stores) {
     } catch (error) {
       if (current()) {
         $('.create-error', form).textContent = error.message;
-        submit.disabled = false;
+        setBusy(submit, false);
       }
     }
   };
