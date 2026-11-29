@@ -17,12 +17,14 @@
     "test": "node --test",
     "assets": "node scripts/assets.cjs",
     "start": "npm run assets && electron .",
-    "dist": "npm run assets && electron-builder --win nsis zip --x64 --publish never"
+    "dist": "npm run assets && electron-builder --win nsis zip --x64 --publish never && node scripts/check-package.cjs"
   },
   "dependencies": {
     "semver": "7.8.6"
   },
   "devDependencies": {
+    "@electron/asar": "3.4.1",
+    "@electron/fuses": "1.8.0",
     "@fontsource-variable/inter": "5.3.0",
     "electron": "45.5.0",
     "electron-builder": "26.18.0",
@@ -32,8 +34,16 @@
   "build": {
     "appId": "local.pvedesk.windows",
     "productName": "PVE Desk",
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true
+    },
     "files": [
       "app/main.cjs",
+      "app/diagnostics.cjs",
       "app/preload.cjs",
       "app/proxmox.cjs",
       "app/backup-attempt.cjs",

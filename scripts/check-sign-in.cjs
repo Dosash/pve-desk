@@ -24,7 +24,7 @@ function testCertificate() {
 }
 
 function mockProxmox() {
-  const counts = { password: 0, challenge: 0, rejected: 0, accepted: 0, resources: 0 };
+  const counts = { password: 0, challenge: 0, rejected: 0, accepted: 0, resources: 0, guestStatus: 0 };
   const ticket = 'PVE:fake-session';
   const code = '012345';
   let challenge;
@@ -65,6 +65,12 @@ function mockProxmox() {
     }
     if (req.url === '/api2/json/version') return reply(200, { version: '9.0' });
     if (req.url === '/api2/json/nodes/test-node/status') return reply(200, {});
+    if (req.url === '/api2/json/nodes/test-node/qemu')
+      return reply(200, [{ vmid: 104, name: 'demo-guest', status: 'running' }]);
+    if (req.url === '/api2/json/nodes/test-node/qemu/104/status/current') {
+      counts.guestStatus++;
+      return reply(200, { status: 'running', uptime: 3723 });
+    }
     return reply(200, []);
   });
   return { server, counts };
@@ -132,6 +138,20 @@ async function check() {
     page = await connectToRenderer(profile);
     const { evaluate } = page;
     const until = (condition, label) => waitFor(() => evaluate(condition), label);
+    assert.equal(await evaluate("typeof window.desk?.guestStatus === 'function' && typeof require === 'undefined'"), true);
+    // A normal script element is subject to the document's CSP, including when
+    // created by automation. Wait for Chromium's enforcement event as evidence.
+    await evaluate(`
+      document.addEventListener('securitypolicyviolation', event => {
+        if (event.blockedURI === 'inline' && event.effectiveDirective === 'script-src-elem')
+          document.body.dataset.inlineBlocked = 'yes';
+      }, { once: true });
+      const probe = document.createElement('script');
+      probe.textContent = "document.body.dataset.inlineExecuted = 'yes'";
+      document.head.append(probe);
+      probe.remove();
+    `);
+    await until("document.body.dataset.inlineBlocked === 'yes' && !document.body.dataset.inlineExecuted", 'enforced script CSP');
     async function password(user) {
       await until("document.querySelector('#password')", 'the password form');
       await evaluate("document.querySelector('#username').value = " + JSON.stringify(user)
@@ -164,6 +184,18 @@ async function check() {
     assert.ok((await stat(sessionFile)).size > 0);
     assert.deepEqual([counts.challenge, counts.rejected, counts.accepted, counts.password], [2, 1, 1, 1]);
     console.log('Verified password sign-in, TOTP cancellation, rejected code and successful retry through the packaged UI.');
+
+    await evaluate("document.querySelector('[data-nav=guests]').click()");
+    const guest = 'button[data-guest="qemu/104"]';
+    await until("document.querySelector('[data-nav=guests][aria-current=page]') && document.querySelector('" + guest + "')", 'the guests page');
+    await evaluate("document.querySelector('" + guest + "').click()");
+    await until("document.querySelector('#dialog[open] h2')?.textContent === 'demo-guest' && document.querySelector('#dialog [data-cmd=reboot]')", 'the guest card');
+    assert.ok(counts.guestStatus > 0, 'Guest status must traverse preload, main and HTTPS');
+    await evaluate("document.querySelector('#dialog [data-cmd=reboot]').click()");
+    await until("document.querySelector('#dialog[open] [data-act=power][data-cmd=reboot]') && document.querySelector('#dialog h2').textContent.includes('demo-guest')", 'the reboot confirmation dialog');
+    await evaluate("document.querySelector('#dialog [data-act=close]').click()");
+    await until("!document.querySelector('#dialog[open]')", 'confirmation dismissal');
+    console.log('Verified enforced CSP, guest card and reboot confirmation via the real preload and mock HTTPS API.');
 
     execFileSync('pwsh', ['-NoProfile', '-NonInteractive', '-Command',
       "if (!(Get-Process -Id " + child.pid + ").CloseMainWindow()) { throw 'Could not close the test window.' }"]);
