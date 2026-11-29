@@ -5,8 +5,10 @@ const { EventEmitter } = require('node:events');
 const https = require('node:https');
 const { Readable } = require('node:stream');
 const test = require('node:test');
-const { latestVmBackup } = require('../app/proxmox.cjs');
+const api = require('../app/proxmox.cjs');
+const { latestVmBackup } = api;
 const { latestBackupAttempt, nodeBackupSummary } = require('../app/backup-attempt.cjs');
+const { mainFixture } = require('../test-support/main.cjs');
 
 const guest = { node: 'demo', type: 'qemu', vmid: 101 };
 
@@ -15,8 +17,11 @@ function fixture(t, respond) {
     assert.equal(options.method, 'GET');
     const req = new EventEmitter();
     req.setTimeout = () => {};
-    req.end = () => {
-      const { data, status = 200 } = respond(new URL(url));
+    req.end = async () => {
+      let reply;
+      try { reply = await respond(new URL(url)); }
+      catch (error) { req.emit('error', error); return; }
+      const { data, status = 200 } = reply;
       const response = Readable.from([JSON.stringify({ data })]);
       response.statusCode = status;
       callback(response);
@@ -188,4 +193,49 @@ test('leaving the backup summary stops paging a large log without caching an inc
   const summary = await nodeBackupSummary(session, 'demo', [guest], () => current);
   assert.deepEqual(starts, [0, 0, 1000]);
   assert.equal(summary.attempts['qemu/101'].state, 'success');
+});
+
+test('hiding the VM dialog stops its pending log and archive reads until the window returns', { timeout: 10000 }, async t => {
+  const firstPage = Promise.withResolvers(), firstStores = Promise.withResolvers();
+  const logStarted = Promise.withResolvers(), storesStarted = Promise.withResolvers();
+  const pages = [], contents = [];
+  let stores = 0;
+  const task = { type: 'vzdump', id: '', upid: 'group', status: 'OK', starttime: 100, endtime: 110 };
+  const page = Array(1000).fill({ t: 'INFO: copying' });
+  page[0] = { t: 'INFO: Starting Backup of VM 101 (qemu)' };
+  const storage = [{ storage: 'demo', active: 1 }];
+  fixture(t, async url => {
+    if (url.pathname.endsWith('/storage')) {
+      if (++stores === 1) { storesStarted.resolve(); await firstStores.promise; }
+      return { data: storage };
+    }
+    if (url.pathname.endsWith('/content')) { contents.push(url.pathname); return { data: [] }; }
+    if (url.pathname.endsWith('/tasks')) return { data: [task, { ...task, upid: 'older', starttime: 80 }] };
+    const start = Number(url.searchParams.get('start'));
+    pages.push([url.pathname.split('/').at(-2), start]);
+    if (pages.length === 1) { logStarted.resolve(); await firstPage.promise; }
+    return { data: start ? [{ t: 'INFO: Finished Backup of VM 101 (qemu)' }] : page };
+  });
+  const { desk, window, origins } = await mainFixture(t);
+  t.mock.method(api, 'beginLogin', async (server, username) => ({ server, username, ticket: 'fixture', csrf: 'fixture', issued: Date.now() }));
+  t.mock.method(api, 'snapshot', async () => ({ resources: [{ ...guest, id: 'qemu/101' }] }));
+  assert.ok((await desk.login(origins[0], 'operator', 'fixture')).ok);
+  assert.ok((await desk.snapshot('demo', 'guests')).ok);
+  const pending = Promise.all([desk.vmBackupAttempt('qemu/101'), desk.latestVmBackup('qemu/101')]);
+  await Promise.all([logStarted.promise, storesStarted.promise]);
+  window.hide();
+  window.show(); // Invalidate the old requests even if both responses arrive after the window returns.
+  firstPage.resolve();
+  firstStores.resolve();
+  for (const reply of await pending) assert.deepEqual(reply, { ok: true, value: undefined });
+  assert.deepEqual(pages, [['group', 0]]);
+  assert.deepEqual(contents, []);
+
+  // A regular page snapshot while the dialog is visible must allow the VM history to keep paging.
+  const retry = desk.vmBackupAttempt('qemu/101');
+  await desk.snapshot('demo', 'guests');
+  assert.equal((await retry).value.state, 'success');
+  assert.ok((await desk.latestVmBackup('qemu/101')).ok);
+  assert.deepEqual(pages, [['group', 0], ['group', 0], ['group', 1000]]);
+  assert.equal(contents.length, 1);
 });

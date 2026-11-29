@@ -1,0 +1,190 @@
+// Run on Windows with Node.js 24 and PowerShell 7 after npm run dist.
+const assert = require('node:assert/strict');
+const { on, once } = require('node:events');
+const { execFileSync, spawn } = require('node:child_process');
+const { mkdtemp, mkdir, readFile, rm, stat, writeFile } = require('node:fs/promises');
+const https = require('node:https');
+const os = require('node:os');
+const path = require('node:path');
+const { setTimeout: delay } = require('node:timers/promises');
+const { inspectServer } = require('../app/proxmox.cjs');
+
+function testCertificate() {
+  // Create a temporary certificate without installing it in the Windows certificate store.
+  const generate = [
+    "$ErrorActionPreference = 'Stop'",
+    '$rsa = [Security.Cryptography.RSA]::Create(2048)',
+    "$request = [Security.Cryptography.X509Certificates.CertificateRequest]::new('CN=localhost', $rsa, 'SHA256', [Security.Cryptography.RSASignaturePadding]::Pkcs1)",
+    '$now = [DateTimeOffset]::UtcNow',
+    '$cert = $request.CreateSelfSigned($now.AddMinutes(-1), $now.AddHours(1))',
+    "[Console]::Write([Convert]::ToBase64String($cert.Export('Pfx')))",
+  ];
+  const encoded = execFileSync('pwsh', ['-NoProfile', '-NonInteractive', '-Command', generate.join('\n')], { encoding: 'utf8' });
+  return Buffer.from(encoded, 'base64');
+}
+
+function mockProxmox() {
+  const counts = { password: 0, challenge: 0, rejected: 0, accepted: 0, resources: 0 };
+  const ticket = 'PVE:fake-session';
+  const code = '012345';
+  let challenge;
+  const server = https.createServer({ pfx: testCertificate() }, async (req, res) => {
+    function reply(status, data) {
+      res.writeHead(status, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ data }));
+    }
+    if (req.method === 'POST' && req.url === '/api2/json/access/ticket') {
+      let body = '';
+      for await (const chunk of req) body += chunk;
+      const form = new URLSearchParams(body);
+      const username = form.get('username');
+      if (username === 'operator@pam' && form.get('password') === 'test-password') {
+        if (form.get('new-format') !== '1') return reply(400);
+        counts.challenge++;
+        challenge = 'PVE:!tfa!{"totp"%3Atrue}:01234567::test-' + counts.challenge;
+        return reply(200, { username, NeedTFA: 1, ticket: challenge });
+      }
+      if (username === 'operator@pam' && challenge && form.get('tfa-challenge') === challenge) {
+        if (form.get('password') !== 'totp:' + code) {
+          counts.rejected++;
+          return reply(401);
+        }
+        challenge = null;
+        counts.accepted++;
+      } else if (username === 'reader@pam' && form.get('password') === 'test-password') {
+        counts.password++;
+      } else {
+        return reply(401);
+      }
+      return reply(200, { username, ticket, CSRFPreventionToken: 'test-csrf' });
+    }
+    if (req.headers.cookie !== 'PVEAuthCookie=' + ticket) return reply(401);
+    if (req.url === '/api2/json/cluster/resources') {
+      counts.resources++;
+      return reply(200, [{ id: 'node/test-node', type: 'node', node: 'test-node', status: 'online' }]);
+    }
+    if (req.url === '/api2/json/version') return reply(200, { version: '9.0' });
+    if (req.url === '/api2/json/nodes/test-node/status') return reply(200, {});
+    return reply(200, []);
+  });
+  return { server, counts };
+}
+
+async function waitFor(read, label) {
+  const end = Date.now() + 20000;
+  do {
+    const result = await read();
+    if (result) return result;
+    await delay(50);
+  } while (Date.now() < end);
+  throw new Error('Timed out waiting for ' + label);
+}
+
+async function connectToRenderer(profile) {
+  const endpoint = await waitFor(async () => {
+    try {
+      const active = await readFile(path.join(profile, 'DevToolsActivePort'), 'utf8');
+      const targets = await (await fetch('http://127.0.0.1:' + Number.parseInt(active, 10) + '/json/list')).json();
+      return targets.find(target => target.type === 'page' && target.url.endsWith('/app/ui/index.html'))?.webSocketDebuggerUrl;
+    } catch {
+      return null; // Chromium creates the debugging socket and the page during startup.
+    }
+  }, 'the packaged sign-in window');
+  const socket = new WebSocket(endpoint);
+  await once(socket, 'open');
+  let id = 0;
+  async function evaluate(expression) {
+    const requestId = ++id;
+    const responses = on(socket, 'message', { signal: AbortSignal.timeout(10000) });
+    socket.send(JSON.stringify({ id: requestId, method: 'Runtime.evaluate', params: { expression, returnByValue: true } }));
+    for await (const [event] of responses) {
+      const response = JSON.parse(event.data);
+      if (response.id !== requestId) continue;
+      if (response.error || response.result.exceptionDetails) throw new Error('Could not operate the packaged sign-in window.');
+      return response.result.result.value;
+    }
+  }
+  return { evaluate, close: () => socket.close() };
+}
+
+async function check() {
+  const root = path.resolve(__dirname, '..');
+  const zip = path.join(root, 'dist', 'PVE-Desk-Portable-' + require('../package.json').version + '-x64.zip');
+  const unpacked = await mkdtemp(path.join(os.tmpdir(), 'pve-desk-sign-in-'));
+  const profile = path.join(unpacked, 'data');
+  const exe = path.join(unpacked, 'PVE Desk.exe');
+  const { server, counts } = mockProxmox();
+  let child;
+  let childExit;
+  let page;
+  try {
+    execFileSync('tar.exe', ['-xf', zip, '-C', unpacked]);
+    await mkdir(profile);
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const origin = 'https://127.0.0.1:' + server.address().port;
+    const { fingerprint } = await inspectServer(origin);
+    await writeFile(path.join(profile, 'connections.json'), JSON.stringify({
+      language: 'en', servers: [{ origin, fingerprint }], selected: origin, closeAction: 'tray',
+    }));
+    child = spawn(exe, ['--remote-debugging-port=0', '--remote-debugging-address=127.0.0.1'], { stdio: 'ignore' });
+    childExit = once(child, 'exit');
+    page = await connectToRenderer(profile);
+    const { evaluate } = page;
+    const until = (condition, label) => waitFor(() => evaluate(condition), label);
+    async function password(user) {
+      await until("document.querySelector('#password')", 'the password form');
+      await evaluate("document.querySelector('#username').value = " + JSON.stringify(user)
+        + "; document.querySelector('#password').value = 'test-password'; document.querySelector('#login-form').requestSubmit()");
+    }
+    async function code(value) {
+      await evaluate("document.querySelector('#totp-code').value = " + JSON.stringify(value)
+        + "; document.querySelector('#totp-form').requestSubmit()");
+    }
+    const codeFocused = "document.activeElement?.id === 'totp-code'";
+    const connected = "document.querySelector('.hero-name h2')?.textContent === 'test-node'";
+    const sessionFile = path.join(profile, 'session.bin');
+
+    await password('operator');
+    await until(codeFocused, 'the focused one-time code field');
+    await assert.rejects(stat(sessionFile), { code: 'ENOENT' });
+    await evaluate("document.querySelector('[data-act=cancel-login]').click()");
+    await until("document.activeElement?.id === 'password' && document.querySelector('#username').value === 'operator'", 'cancellation');
+
+    await password('reader');
+    await until(connected, 'the password-only overview');
+    await evaluate("document.querySelector('[data-act=logout]').click()");
+    await password('operator');
+    await until(codeFocused, 'a new code request');
+    await code('999999');
+    await until(codeFocused + " && !document.activeElement.value && document.querySelector('#login-error').textContent.includes('Try a new code')", 'the code retry prompt');
+    await assert.rejects(stat(sessionFile), { code: 'ENOENT' });
+    await code('012345');
+    await until(connected, 'the TOTP-authenticated overview');
+    assert.ok((await stat(sessionFile)).size > 0);
+    assert.deepEqual([counts.challenge, counts.rejected, counts.accepted, counts.password], [2, 1, 1, 1]);
+    console.log('Verified password sign-in, TOTP cancellation, rejected code and successful retry through the packaged UI.');
+
+    execFileSync('pwsh', ['-NoProfile', '-NonInteractive', '-Command',
+      "if (!(Get-Process -Id " + child.pid + ").CloseMainWindow()) { throw 'Could not close the test window.' }"]);
+    await until("document.visibilityState === 'hidden'", 'the hidden tray window');
+    await delay(250);
+    const hiddenCount = counts.resources;
+    await delay(2200);
+    assert.equal(counts.resources, hiddenCount, 'Resource polling continued in the tray.');
+    const reopen = spawn(exe, [], { stdio: 'ignore' });
+    await once(reopen, 'exit', { signal: AbortSignal.timeout(10000) });
+    await until("document.visibilityState === 'visible'", 'the restored window');
+    await waitFor(() => counts.resources > hiddenCount, 'a fresh overview after restoring');
+    console.log('Verified the real window pauses resource requests in the tray and refreshes on return.');
+  } finally {
+    page?.close();
+    if (child && child.exitCode === null) child.kill();
+    if (childExit) await childExit;
+    server.closeAllConnections();
+    server.close();
+    await rm(unpacked, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  }
+}
+
+check().catch(error => { console.error(error.message); process.exitCode = 1; });

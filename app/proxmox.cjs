@@ -115,9 +115,8 @@ function request(path, session, form, method = form ? 'POST' : 'GET', server = s
               403: tr('Your account does not have permission for this operation.'),
               596: tr('The Proxmox node is unreachable.'),
             };
-            const error = new Error(
-              messages[res.statusCode] || 'Proxmox: ' + (res.statusMessage || res.statusCode),
-            );
+            const reason = path === '/access/ticket' ? res.statusCode : res.statusMessage || res.statusCode;
+            const error = new Error(messages[res.statusCode] || 'Proxmox: ' + reason);
             error.status = res.statusCode;
             return reject(error);
           }
@@ -135,12 +134,52 @@ function request(path, session, form, method = form ? 'POST' : 'GET', server = s
   });
 }
 
-async function login(server, username, password) {
-  const data = await request('/access/ticket', null, { username, password }, 'POST', server);
-  if (!data?.ticket || data.ticket.startsWith('PVE:tfa!') || data.NeedTFA) {
-    throw new Error(tr('This account requires a second factor. Use the Proxmox web interface.'));
-  }
+function isChallengeTicket({ ticket, username }) {
+  if (typeof ticket !== 'string' || !/^PVE:!?tfa!/.test(ticket)) return false;
+  // A full ticket can also carry a username beginning with "!tfa!".
+  const userData = username.replaceAll('%', '%25').replaceAll(':', '%3A');
+  return !ticket.startsWith('PVE:' + userData + ':');
+}
+
+async function ticketRequest(server, form) {
+  const data = await request('/access/ticket', null, form, 'POST', server);
+  if (typeof data?.ticket !== 'string' || !data.ticket || typeof data.username !== 'string' || !data.username)
+    throw new Error(tr('The server returned an unexpected response.'));
+  return data;
+}
+
+function fullSession(server, data) {
+  if (data.NeedTFA || isChallengeTicket(data))
+    throw Object.assign(new Error(tr('Sign in to Proxmox.')), { status: 401 });
+  if (typeof data.CSRFPreventionToken !== 'string' || !data.CSRFPreventionToken)
+    throw new Error(tr('The server returned an unexpected response.'));
   return { server, username: data.username, ticket: data.ticket, csrf: data.CSRFPreventionToken, issued: Date.now() };
+}
+
+async function beginLogin(server, username, password) {
+  const data = await ticketRequest(server, { username, password, 'new-format': 1 });
+  if (!data.NeedTFA && !isChallengeTicket(data)) return fullSession(server, data);
+  if (data.ticket.startsWith('PVE:!tfa!')) {
+    let factors;
+    try {
+      factors = JSON.parse(decodeURIComponent(data.ticket.split(':')[1].slice('!tfa!'.length)));
+    } catch {
+      throw new Error(tr('The server returned an unexpected response.'));
+    }
+    if (factors?.totp) return { username: data.username, challenge: data.ticket };
+  }
+  // Older challenges and accounts with only hardware or recovery keys need the web interface.
+  throw new Error(tr('This account requires a second factor. Use the Proxmox web interface.'));
+}
+
+async function completeTotp(server, username, challenge, code) {
+  const data = await ticketRequest(server, { username, password: 'totp:' + code, 'tfa-challenge': challenge });
+  return fullSession(server, data);
+}
+
+async function login(server, username, ticket) {
+  const data = await ticketRequest(server, { username, password: ticket });
+  return fullSession(server, data);
 }
 
 const nodePath = (name) => '/nodes/' + encodeURIComponent(name);
@@ -153,9 +192,10 @@ function archiveGuestType(archive) {
   return /:backup\/vzdump-(qemu|lxc)-/.exec(archive.volid)?.[1];
 }
 
-async function latestGuestArchives(session, node, guests, vmid) {
+async function latestGuestArchives(session, node, guests, vmid, isCurrent = () => true) {
   const base = nodePath(node) + '/storage';
   const stores = await request(base + '?content=backup&enabled=1', session);
+  if (!isCurrent()) return { archives: {}, storageIssues: [] };
   const online = stores.filter((store) => Number(store.active) === 1);
   const query = vmid === undefined ? '' : '&vmid=' + encodeURIComponent(vmid);
   const results = await Promise.allSettled(online.map(({ storage }) =>
@@ -190,9 +230,9 @@ async function latestGuestArchives(session, node, guests, vmid) {
   return { archives, storageIssues };
 }
 
-async function latestVmBackup(session, guest) {
+async function latestVmBackup(session, guest, isCurrent) {
   if (guest.type !== 'qemu') throw new Error(tr('Guest not found. Refresh the resource list.'));
-  const { archives, storageIssues } = await latestGuestArchives(session, guest.node, [guest], guest.vmid);
+  const { archives, storageIssues } = await latestGuestArchives(session, guest.node, [guest], guest.vmid, isCurrent);
   return { latest: archives['qemu/' + guest.vmid] || null, incomplete: storageIssues.length > 0 };
 }
 
@@ -281,4 +321,4 @@ async function snapshot(session, selectedNode, page = 'overview') {
   };
 }
 
-module.exports = { normalizeOrigin, inspectServer, trustedCertificate, request, login, snapshot, nodePath, guestPath, latestVmBackup, latestGuestArchives };
+module.exports = { normalizeOrigin, inspectServer, trustedCertificate, request, login, beginLogin, completeTotp, isChallengeTicket, snapshot, nodePath, guestPath, latestVmBackup, latestGuestArchives };

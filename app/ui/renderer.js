@@ -10,7 +10,6 @@ const state = {
   query: '',
   filter: 'all',
   offline: '',
-  busy: false,
 };
 const intervalMs = 1000;
 let generation = 0;
@@ -37,7 +36,6 @@ function setContent(element, html) {
 function resetMonitor() {
   generation++;
   clearTimeout(timer);
-  state.busy = false;
   pendingRefresh = null;
   refreshAgain = false;
   retryMs = intervalMs;
@@ -191,7 +189,7 @@ function signedOut(message = '') {
   closeDialog();
   loginView(message);
 }
-function loginView(message = '', adding = !state.connection.origin) {
+function loginView(message = '', { adding = !state.connection.origin, totp = false, username = '' } = {}) {
   const { origin, servers } = state.connection;
   const serverPicker = servers.length ? `<label class="server-picker"><span>${tr('Proxmox server')}</span>
     <select id="server-select">${servers.map((url) =>
@@ -204,10 +202,14 @@ function loginView(message = '', adding = !state.connection.origin) {
     <label for="server-address">${tr('Server address')}</label>
     <div class="input-wrap">${icon('server', 17)}<input id="server-address" name="address" placeholder="pve.example.org:8006" autocapitalize="none" spellcheck="false" required></div>
     <p class="field-hint">${tr('Hostnames and IP addresses use port 8006 by default. You can also enter a full HTTPS URL.')}</p>`;
+  const codeFields = `<h2 id="signin-title">${tr('Verify your sign-in')}</h2>
+    <p class="form-intro" id="code-hint">${esc(tr('Enter the current code from your authenticator app for {user}.', { user: username }))}</p>
+    <label for="totp-code">${tr('One-time code')}</label>
+    <div class="input-wrap">${icon('key-round', 17)}<input id="totp-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{2,16}" maxlength="16" aria-describedby="code-hint login-error" required></div>`;
   const credentials = `<h2 id="signin-title">${tr('Sign in to Proxmox')}</h2>
     <p class="form-intro">${tr('Use an account on the selected server.')}</p>
     <label for="username">${tr('User')}</label>
-    <div class="input-wrap">${icon('user-round', 17)}<input id="username" name="username" autocomplete="username" placeholder="root@pam" autocapitalize="none" spellcheck="false" required></div>
+    <div class="input-wrap">${icon('user-round', 17)}<input id="username" name="username" value="${esc(username)}" autocomplete="username" placeholder="root@pam" autocapitalize="none" spellcheck="false" required></div>
     <label for="password">${tr('Password')}</label>
     <div class="input-wrap">${icon('lock-keyhole', 17)}<input id="password" name="password" type="password" autocomplete="current-password" placeholder="${tr('Enter password')}" required><button type="button" class="iconbtn" data-act="show-password" title="${tr('Show password')}" aria-label="${tr('Show password')}">${icon('eye', 17)}</button></div>`;
   root.innerHTML = `<section class="signin">
@@ -218,15 +220,16 @@ function loginView(message = '', adding = !state.connection.origin) {
         ${hardware()}
         ${!adding ? `<div class="node-address"><span class="address-icon">${icon('network', 21)}</span><div><small>${tr('Server address')}</small><span class="endpoint">${esc(origin)}</span></div></div>` : ''}
       </section>
-      <div class="signin-main"><form id="${adding ? 'server-form' : 'login-form'}" aria-labelledby="signin-title">
-        ${adding ? serverFields : credentials}
+      <div class="signin-main"><form id="${adding ? 'server-form' : totp ? 'totp-form' : 'login-form'}" aria-labelledby="signin-title" data-username="${esc(username)}">
+        ${adding ? serverFields : totp ? codeFields : credentials}
         <div id="login-error" role="alert">${esc(message)}</div>
         <button class="btn primary signin-submit" type="submit"><span>${adding ? tr('Continue') : tr('Sign in')}</span>${icon('arrow-right', 19)}</button>
         ${adding && origin ? btn('cancel-add', tr('Cancel'), '', 'plain cancel-add') : ''}
-        ${adding ? '' : `<div class="trust">${icon('shield-check', 20)}<div><strong>${tr('Certificate verification')}</strong><p>${tr('The client checks the SHA-256 fingerprint before signing in.')}</p></div></div>`}
+        ${totp ? btn('cancel-login', tr('Cancel'), '', 'plain cancel-add') : ''}
+        ${adding || totp ? '' : `<div class="trust">${icon('shield-check', 20)}<div><strong>${tr('Certificate verification')}</strong><p>${tr('The client checks the SHA-256 fingerprint before signing in.')}</p></div></div>`}
       </form></div>
     </div></section>`;
-  $(adding ? '#server-address' : '#username').focus();
+  $(adding ? '#server-address' : totp ? '#totp-code' : username ? '#password' : '#username').focus();
 }
 function releaseFooter() {
   const repoLabel = esc(tr('Open the GitHub repository'));
@@ -475,7 +478,7 @@ function settingsPage() {
     <div class="card-foot">${btn('cloudtips', tr('CloudTips (card)'), 'external-link')}</div></section>`;
 }
 async function refresh(selected) {
-  if (!state.username) return;
+  if (!state.username || document.hidden) return;
   if (selected) wantedNode = selected;
   clearTimeout(timer);
   const gen = generation,
@@ -483,7 +486,7 @@ async function refresh(selected) {
     node = wantedNode;
   // A long backup log must not hold up the next page or a different node.
   const leavingBackups = pendingRefresh?.page === 'backups' && (page !== 'backups' || pendingRefresh.node !== node);
-  if (state.busy && !leavingBackups) {
+  if (pendingRefresh && !leavingBackups) {
     refreshAgain = true;
     return;
   }
@@ -491,7 +494,6 @@ async function refresh(selected) {
   pendingRefresh = current;
   refreshAgain = false;
   const started = performance.now();
-  state.busy = true;
   try {
     const data = await call('snapshot', node, page);
     if (gen !== generation || current !== pendingRefresh || page !== state.page || node !== wantedNode) return;
@@ -507,12 +509,13 @@ async function refresh(selected) {
     }
   } finally {
     if (gen === generation && current === pendingRefresh && state.username) {
-      state.busy = false;
       pendingRefresh = null;
       const period = page === 'backups' && !state.offline ? 60000 : retryMs;
-      const delay = refreshAgain ? 0 : Math.max(50, period - (performance.now() - started));
+      if (refreshAgain || page !== 'settings') {
+        const delay = refreshAgain ? 0 : Math.max(50, period - (performance.now() - started));
+        timer = setTimeout(refresh, delay);
+      }
       refreshAgain = false;
-      timer = setTimeout(refresh, delay);
       paint();
     }
   }
@@ -540,17 +543,31 @@ function details(items) {
 }
 let selection = 0;
 let dialogTimer;
+let resumeDialog;
+let visibilityGeneration = 0;
+document.addEventListener('visibilitychange', () => {
+  visibilityGeneration++;
+  clearTimeout(timer);
+  clearTimeout(dialogTimer);
+  pendingRefresh = null;
+  if (!document.hidden) {
+    void refresh();
+    void resumeDialog?.();
+  }
+});
 function stopDialogWatch() {
   selection++;
   clearTimeout(dialogTimer);
+  resumeDialog = undefined;
 }
 function watchDialog(head, read, loading = empty(tr('Loading data…'))) {
   stopDialogWatch();
   const token = selection;
-  const current = () => token === selection && dialog.open;
   modal(head + loading);
   let retry = intervalMs;
   async function sample() {
+    const visible = visibilityGeneration;
+    const current = () => token === selection && dialog.open && !document.hidden && visible === visibilityGeneration;
     if (!current()) return;
     const started = performance.now();
     let delay;
@@ -573,6 +590,7 @@ function watchDialog(head, read, loading = empty(tr('Loading data…'))) {
     if (current() && delay != null)
       dialogTimer = setTimeout(sample, Math.max(50, delay - (performance.now() - started)));
   }
+  resumeDialog = sample;
   return sample();
 }
 const backupDate = (seconds) => new Date(seconds * 1000).toLocaleString(i18n.language, { dateStyle: 'medium', timeStyle: 'short' });
@@ -621,27 +639,36 @@ function showGuest(id) {
   let consoleError = '';
   let openingConsole = false;
   let nextBackupRead = 0;
-  async function readBackup() {
-    nextBackupRead = Infinity;
+  let backupGeneration;
+  async function readBackup(current) {
+    backupGeneration = visibilityGeneration;
+    let interrupted = false;
     await Promise.all([
-      call('latestVmBackup', id).then(({ latest, incomplete }) => {
+      call('latestVmBackup', id).then((result) => {
+        if (result === undefined) { interrupted = true; return; }
+        if (!current()) return;
+        const { latest, incomplete } = result;
         if (latest) {
           backup = backupDate(latest.ctime) + ' · ' + latest.storage;
           if (incomplete) backup = tr('{backup} (partial data)', { backup });
         } else {
           backup = incomplete ? tr('Backup data unavailable') : tr('No backups found in accessible storage');
         }
-      }).catch((error) => { backup = error.message; }),
+      }).catch((error) => { if (current()) backup = error.message; }),
       call('vmBackupAttempt', id).then((result) => {
-        attempt = renderBackupAttempt(result);
-      }).catch((error) => { attempt = esc(error.message); }),
+        if (result === undefined) interrupted = true;
+        else if (current()) attempt = renderBackupAttempt(result);
+      }).catch((error) => { if (current()) attempt = esc(error.message); }),
     ]);
-    nextBackupRead = Date.now() + 60000;
+    if (current()) {
+      backupGeneration = undefined;
+      if (!interrupted) nextBackupRead = Date.now() + 60000;
+    }
   }
   const heading = (g) =>
     `<div class="dialog-head"><div class="tile blue">${icon(g.type === 'lxc' ? 'box' : 'monitor', 22)}</div>${closeButton()}</div><div class="eyebrow">${guestType(g)} · ${g.vmid}</div><h2>${esc(guestName(g))}</h2>`;
   return watchDialog(heading(initial), async (current) => {
-    if (Date.now() >= nextBackupRead) void readBackup();
+    if (Date.now() >= nextBackupRead && backupGeneration !== visibilityGeneration) void readBackup(current);
     const s = await call('guestStatus', id);
     if (!current()) return;
     const g = guests().find((x) => x.id === id) || initial;
@@ -745,12 +772,13 @@ window.desk.onTaskNotification((node, upid) => {
   if (state.username) void taskDetail(node, upid);
 });
 document.addEventListener('submit', async (e) => {
-  if (!['server-form', 'login-form'].includes(e.target.id)) return;
+  if (!['server-form', 'login-form', 'totp-form'].includes(e.target.id)) return;
   e.preventDefault();
   const form = e.target;
   const submit = form.querySelector('[type=submit]');
   if (submit.disabled) return;
   const adding = form.id === 'server-form';
+  const verifying = form.id === 'totp-form';
   const label = submit.querySelector('span');
   const idleLabel = label.textContent;
   setSigninBusy(true);
@@ -762,8 +790,20 @@ document.addEventListener('submit', async (e) => {
       loginView();
       return;
     }
-    state.username = await call('login', state.connection.origin, form.username.value, form.password.value);
-    form.password.value = '';
+    const username = verifying ? form.dataset.username : form.username.value.trim();
+    let result;
+    if (verifying) {
+      const verification = call('completeTotp', form.code.value);
+      form.code.value = '';
+      result = await verification;
+    } else {
+      result = await call('login', state.connection.origin, username, form.password.value);
+      form.password.value = '';
+    }
+    if (!form.isConnected) return;
+    if (result.needsTotp) return loginView('', { username, totp: true });
+    if (result.expired) return loginView(tr('The sign-in request expired. Enter your password again.'), { username });
+    state.username = result;
     state.page = 'overview';
     state.offline = '';
     shell();
@@ -773,6 +813,7 @@ document.addEventListener('submit', async (e) => {
       $('#login-error').textContent = err.message;
       setSigninBusy(false);
       label.textContent = idleLabel;
+      if (verifying) form.code.focus();
     }
   }
 });
@@ -803,11 +844,13 @@ document.addEventListener('change', async (e) => {
     paint();
   }
   if (e.target.id === 'server-select') {
-    if (e.target.value === 'manage') return signedOutConnections();
-    if (e.target.value === 'add') return loginView('', true);
+    const target = e.target.value;
     setSigninBusy(true);
     try {
-      state.connection = await call('selectServer', e.target.value);
+      if ($('#totp-form')) await call('cancelLogin');
+      if (target === 'manage') return signedOutConnections();
+      if (target === 'add') return loginView('', { adding: true });
+      state.connection = await call('selectServer', target);
       loginView();
     } catch (error) {
       loginView(error.message);
@@ -869,6 +912,16 @@ document.addEventListener('click', async (e) => {
     if (act === 'remove-server') return await removeSavedServer(el.dataset.origin);
     if (act === 'back-to-login') return loginView();
     if (act === 'cancel-add') return loginView();
+    if (act === 'cancel-login') {
+      const { username } = $('#totp-form').dataset;
+      setSigninBusy(true);
+      try {
+        await call('cancelLogin');
+      } finally {
+        setSigninBusy(false);
+      }
+      return loginView('', { username });
+    }
     if (act === 'refresh') return await refresh();
     if (act === 'new-container') return await showCreateContainer(state.data.node.node);
     if (act === 'close') return closeDialog();
@@ -933,11 +986,13 @@ async function startSession() {
 async function init() {
   const locale = await call('getLanguage');
   applyLanguage(locale);
+  window.desk.onSessionEnded(() => {
+    if (state.username) signedOut(tr('Your session has ended. Sign in again.'));
+  });
   void checkForUpdate();
   if (locale.choose) firstRunLanguage();
   else await startSession();
   window.addEventListener('online', () => refresh());
-  window.addEventListener('focus', () => refresh());
 }
 init().catch((e) => {
   root.textContent = e.message;

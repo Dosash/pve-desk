@@ -48,11 +48,14 @@ let tray;
 let quitting = false;
 let closePrompt = false;
 let session = null;
+let pendingTotp = null;
 let epoch = 0;
 let writes = Promise.resolve();
 let renewing;
+let renewalTimer;
 let inventory = [];
 let latestSnapshot = 0;
+let windowGeneration = 0;
 const inFlight = new Set();
 const validAge = 2 * 60 * 60 * 1000;
 const taskBalloons = createTaskBalloons(() => new Tray(appIcon), ({ node, upid, generation }) => {
@@ -80,12 +83,17 @@ function watchSubmittedTask(generation, result, operation, target) {
   return result;
 }
 
-function storeTicket(value) {
+function storeTicket(value, current) {
   const write = async () => {
     if (!value) return fs.rm(ticketFile, { force: true });
     const encrypted = await safeStorage.encryptStringAsync(JSON.stringify(value));
+    if (current && !current()) return;
     await fs.writeFile(ticketFile + '.tmp', encrypted);
+    if (current && !current()) return fs.rm(ticketFile + '.tmp', { force: true });
     await fs.rename(ticketFile + '.tmp', ticketFile);
+    // A canceled interactive login can finish writing after the next login has started.
+    // Remove its ticket within this same queued write, before a later ticket can be saved.
+    if (current && !current()) await fs.rm(ticketFile, { force: true });
   };
   writes = writes.catch(() => {}).then(write);
   return writes;
@@ -98,16 +106,24 @@ async function restore() {
     const endpoint = saved.server;
     const server = preferences.server;
     if (server && endpoint && endpoint.origin === server.origin && endpoint.fingerprint === server.fingerprint &&
-        saved.username && saved.ticket && saved.csrf && Date.now() - saved.issued < validAge) {
+        typeof saved.username === 'string' && saved.username && saved.ticket && !api.isChallengeTicket(saved) &&
+        saved.csrf && Date.now() - saved.issued < validAge) {
       session = { ...saved, server };
+      scheduleRenewal();
     } else await storeTicket(null);
   } catch {
     /* First launch and expired local credentials lead to sign-in. */
   }
 }
 
+function resetLogin() {
+  pendingTotp = null;
+  return ++epoch;
+}
+
 async function clearSession() {
-  epoch++;
+  resetLogin();
+  clearTimeout(renewalTimer);
   taskMonitor.clear();
   taskBalloons.clear();
   session = null;
@@ -115,6 +131,30 @@ async function clearSession() {
   renewing = null;
   inFlight.clear();
   await Promise.all([storeTicket(null), closeConsoles()]);
+}
+
+// The renderer can be idle for hours. Keep the authenticated ticket alive in main.
+function scheduleRenewal(retryDelay) {
+  clearTimeout(renewalTimer);
+  const initial = session;
+  if (!initial || quitting) return;
+  const due = initial.issued + validAge / 2 - Date.now();
+  renewalTimer = setTimeout(async () => {
+    if (session !== initial || quitting) return;
+    try {
+      await active();
+      if (session === initial) scheduleRenewal(); // The system clock may have moved backwards.
+    } catch (error) {
+      if (session !== initial || quitting) return;
+      if (error.status !== 401 && Date.now() - initial.issued < validAge) {
+        scheduleRenewal(60000);
+        return;
+      }
+      const cleared = clearSession();
+      if (window && !window.isDestroyed()) window.webContents.send('session-ended');
+      await cleared.catch(() => process.emitWarning('Could not remove the saved session.'));
+    }
+  }, retryDelay ?? Math.max(0, due));
 }
 
 async function active() {
@@ -126,6 +166,7 @@ async function active() {
       const next = await api.login(initial.server, initial.username, initial.ticket);
       if (session !== initial) throw new Error(tr('The session has changed.'));
       session = next;
+      scheduleRenewal();
       await Promise.all([storeTicket(next), updateConsoleTicket(next)]);
       return next;
     })();
@@ -152,8 +193,8 @@ function handle(name, action) {
     try {
       return { ok: true, value: await action(...args) };
     } catch (err) {
-      const auth = err.status === 401 && name !== 'login' && epoch === atStart;
-      if (auth) await clearSession();
+      const auth = err.status === 401 && name !== 'login' && name !== 'completeTotp' && epoch === atStart;
+      if (auth && session) await clearSession();
       const networkErrors = ['ETIMEDOUT', 'ECONNRESET', 'ECONNREFUSED', 'EHOSTUNREACH', 'ENETUNREACH', 'ENOTFOUND', 'EAI_AGAIN'];
       return {
         ok: false,
@@ -216,7 +257,7 @@ handle('selectServer', async (origin) => {
   if (session?.server.origin === origin) throw new Error(tr('You are already connected to this server.'));
   preferences.save({ selected: origin });
   if (session) await clearSession();
-  else epoch++;
+  else resetLogin();
   return connection();
 });
 function serverChangeGuard() {
@@ -258,7 +299,7 @@ async function replaceSavedServer(previous, replacement) {
     selected: selected === previous.origin ? replacement?.origin ?? updated[0]?.origin ?? null : selected,
   });
   if (session?.server.origin === previous.origin) await clearSession();
-  else if (!session) epoch++;
+  else if (!session) resetLogin();
   return connection();
 }
 
@@ -271,7 +312,7 @@ handle('addServer', async (address, { selectForLogin = true } = {}) => {
   const origin = api.normalizeOrigin(address);
   if (selectForLogin) {
     requireSignedOut();
-    epoch++;
+    resetLogin();
   } else {
     requireNewServerAddress(origin);
   }
@@ -319,25 +360,66 @@ handle('setTaskNotifications', (mode) => {
   }
   return mode;
 });
+async function finishLogin(next, atStart) {
+  if (atStart !== epoch) throw new Error(tr('The session has changed.'));
+  pendingTotp = null;
+  await storeTicket(next, () => atStart === epoch);
+  if (atStart !== epoch) throw new Error(tr('The session has changed.'));
+  session = next;
+  scheduleRenewal();
+  return next.username;
+}
+
 handle('login', async (origin, name, password) => {
   requireSignedOut();
+  const atStart = resetLogin();
   const server = preferences.server;
   if (!server || server.origin !== origin) throw new Error(tr('Select a server to sign in to.'));
   if (typeof password !== 'string' || !password || typeof name !== 'string' || !name.trim())
     throw new Error(tr('Enter your username and password.'));
   const user = name.trim();
-  const atStart = ++epoch;
-  const next = await api.login(server, user.includes('@') ? user : user + '@pam', password);
+  const expires = Date.now() + validAge;
+  const next = await api.beginLogin(server, user.includes('@') ? user : user + '@pam', password);
   if (atStart !== epoch) throw new Error(tr('The selected server has changed.'));
-  session = next;
+  if (next.challenge) {
+    pendingTotp = { ...next, server, expires };
+    return { needsTotp: true };
+  }
+  return finishLogin(next, atStart);
+});
+
+async function verifyTotp(attempt, code, atStart) {
+  let next;
   try {
-    await storeTicket(next);
+    next = await api.completeTotp(attempt.server, attempt.username, attempt.challenge, code);
   } catch (error) {
-    if (session === next) await clearSession();
+    if (atStart !== epoch) return { expired: true };
+    if (Date.now() >= attempt.expires) {
+      pendingTotp = null;
+      return { expired: true };
+    }
+    if (error.status === 401) throw new Error(tr('The one-time code was rejected. Try a new code.'));
     throw error;
   }
-  if (atStart !== epoch) throw new Error(tr('The session has changed.'));
-  return next.username;
+  return finishLogin(next, atStart);
+}
+
+handle('completeTotp', async (code) => {
+  requireSignedOut();
+  const attempt = pendingTotp;
+  if (!attempt || Date.now() >= attempt.expires) {
+    pendingTotp = null;
+    return { expired: true };
+  }
+  if (typeof code !== 'string' || !/^[0-9]{2,16}$/.test(code))
+    throw new Error(tr('The one-time code was rejected. Try a new code.'));
+  if (!attempt.verification) {
+    attempt.verification = verifyTotp(attempt, code, epoch).finally(() => { delete attempt.verification; });
+  }
+  return attempt.verification;
+});
+handle('cancelLogin', () => {
+  if (!session) resetLogin();
 });
 handle('logout', clearSession);
 handle('snapshot', async (selected, page) => {
@@ -361,8 +443,16 @@ handle('setGuestFavorite', (id, pinned) => {
 handle('guestStatus', async (id) =>
   api.request(api.guestPath(findGuest(id)) + '/status/current', await active()),
 );
-handle('latestVmBackup', async (id) => api.latestVmBackup(await active(), findGuest(id)));
-handle('vmBackupAttempt', async (id) => latestBackupAttempt(await active(), findGuest(id)));
+async function readVmBackup(id, read) {
+  const generation = windowGeneration, atStart = epoch;
+  const current = () => generation === windowGeneration && atStart === epoch && window.isVisible() && !window.isMinimized();
+  const auth = await active();
+  if (!current()) return;
+  const result = await read(auth, findGuest(id), current);
+  if (current()) return result;
+}
+handle('latestVmBackup', id => readVmBackup(id, api.latestVmBackup));
+handle('vmBackupAttempt', id => readVmBackup(id, latestBackupAttempt));
 handle('containerConfig', async (id) =>
   api.request(api.guestPath(findContainer(id)) + '/config', await active()),
 );
@@ -523,7 +613,6 @@ async function openWindow() {
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
-      backgroundThrottling: false,
     },
   });
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -534,6 +623,13 @@ async function openWindow() {
     callback(false),
   );
   window.once('ready-to-show', () => window.show());
+  // Invalidate the page and VM dialog independently; foreground snapshots may run while a VM log is read.
+  function pauseReads() {
+    latestSnapshot++;
+    windowGeneration++;
+  }
+  window.on('hide', pauseReads);
+  window.on('minimize', pauseReads);
   window.on('close', onWindowClose);
   window.on('session-end', () => { quitting = true; });
   window.once('closed', closeConsoles);
@@ -545,6 +641,7 @@ else {
   app.on('second-instance', showWindow);
   app.on('before-quit', () => {
     quitting = true;
+    clearTimeout(renewalTimer);
     taskMonitor.clear();
     taskBalloons.clear();
   });

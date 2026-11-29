@@ -11,15 +11,15 @@ PVE Desk is an independent Windows x64 desktop client for Proxmox VE. You can mo
 ## Installation
 
 1. Download the Windows installer (`PVE-Desk-Setup-<version>-x64.exe`) or the portable ZIP (`PVE-Desk-Portable-<version>-x64.zip`) and `SHA256SUMS.txt` from the [latest release](https://github.com/Dosash/pve-desk/releases/latest).
-2. To verify the download, run `Get-FileHash .\PVE-Desk-Setup-1.5.1-x64.exe -Algorithm SHA256` in PowerShell, using the name of the file you downloaded. Compare the result with the entry in `SHA256SUMS.txt`. The version 1.5.1 installer is unsigned.
+2. To verify the download, run `Get-FileHash .\PVE-Desk-Setup-1.6.0-x64.exe -Algorithm SHA256` in PowerShell, using the name of the file you downloaded. Compare the result with the entry in `SHA256SUMS.txt`. The version 1.6.0 installer is unsigned.
 3. Choose your language in the installer. For the portable version, extract the entire ZIP to a writable folder, run `PVE Desk.exe`, and choose a language on first launch. The portable version keeps its profile in the adjacent `data/` folder. On first launch, enter the hostname or IP address of your Proxmox VE node. The default port is 8006. You can also specify a port or enter a full HTTPS URL.
-4. Sign in with your Proxmox account. If you omit the authentication realm, PVE Desk appends `@pam`. For accounts that require a second factor, use the Proxmox web interface.
+4. Sign in with your Proxmox account. If you omit the authentication realm, PVE Desk appends `@pam`. If your account uses TOTP, enter the current code from your authenticator app when prompted. For other second factors, use the Proxmox web interface.
 
 [![Five language choices on the portable app’s first launch](docs/screenshots/en/portable-language.png)](docs/screenshots/en/portable-language.png)
 
 ## Node and guest overview
 
-The overview shows node metrics, CPU and memory usage over the past hour, storage usage and pinned guests. Click the star next to a VM or container to pin it here. Until you pin a guest on the selected node, the overview shows its first five guests. For clusters, choose the node in the window header to switch nodes within the current view. Most views, open guest details and the log of a running task refresh once per second. **Backups** refreshes once a minute. Select **Refresh** to update it immediately. Each request waits for the previous one to finish. Live samples extend the chart between updates from the Proxmox archive. If the connection drops, the app retries and resumes its usual polling interval once the node is reachable.
+The overview shows node metrics, CPU and memory usage over the past hour, storage usage and pinned guests. Click the star next to a VM or container to pin it here. Until you pin a guest on the selected node, the overview shows its first five guests. For clusters, choose the node in the window header to switch nodes within the current view. Most views, open guest details and the log of a running task refresh once per second. **Backups** refreshes once a minute. Settings refreshes when opened or updated manually. Hiding the window in the tray pauses page and dialog updates. They resume immediately when you reopen it. Select **Refresh** to update it immediately. Each request waits for the previous one to finish. Live samples extend the chart between updates from the Proxmox archive. If the connection drops, the app retries and resumes its usual polling interval once the node is reachable.
 
 Open **VMs and containers** to see all guests. Search by name or ID, then open a guest to start it, shut it down gracefully or reboot it. After you confirm an action, its task log opens. **Open in Proxmox** opens the guest in your default browser.
 

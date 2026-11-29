@@ -40,7 +40,7 @@ function showContainer(guest, notice = '') {
   let section = 'overview';
   const data = {};
   const errors = {};
-  const pending = new Set();
+  const pending = new Map();
   let nextConfig = 0;
   let nextNetwork = 0;
   let openingConsole = false;
@@ -101,19 +101,21 @@ function showContainer(guest, notice = '') {
   }
 
   async function read(key, method, current) {
-    if (pending.has(key)) return;
-    pending.add(key);
+    const visible = visibilityGeneration;
+    if (pending.get(key) === visible) return;
+    pending.set(key, visible);
+    const fresh = () => visible === visibilityGeneration && current();
     try {
       const value = await call(method, id);
-      if (current()) {
+      if (fresh()) {
         data[key] = value;
         errors[key] = '';
       }
     } catch (error) {
-      if (current()) errors[key] = error.message;
+      if (fresh()) errors[key] = error.message;
     } finally {
-      pending.delete(key);
-      if (current()) render();
+      if (pending.get(key) === visible) pending.delete(key);
+      if (fresh()) render();
     }
   }
 

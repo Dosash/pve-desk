@@ -97,9 +97,9 @@ async function guestAttempts(session, node, guests, partial, isCurrent = () => t
   return { attempts, taskIssue: null };
 }
 
-async function latestBackupAttempt(session, guest) {
+async function latestBackupAttempt(session, guest, isCurrent) {
   if (guest.type !== 'qemu') throw new Error(tr('Guest not found. Refresh the resource list.'));
-  const { attempts } = await guestAttempts(session, guest.node, [guest], false);
+  const { attempts } = await guestAttempts(session, guest.node, [guest], false, isCurrent);
   return attempts['qemu/' + guest.vmid] || null;
 }
 
@@ -107,7 +107,7 @@ async function nodeBackupSummary(session, node, resources, isCurrent) {
   const guests = resources.filter(g => g.node === node && ['qemu', 'lxc'].includes(g.type));
   if (!guests.length) return { archives: {}, storageIssues: [], attempts: {}, taskIssue: null };
   const [storage, history] = await Promise.allSettled([
-    latestGuestArchives(session, node, guests),
+    latestGuestArchives(session, node, guests, undefined, isCurrent),
     guestAttempts(session, node, guests, true, isCurrent),
   ]);
   for (const result of [storage, history]) {
