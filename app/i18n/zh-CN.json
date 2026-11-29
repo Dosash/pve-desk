@@ -1,6 +1,9 @@
 {
+  "Copy diagnostics": "复制诊断信息",
+  "Diagnostics copied.": "已复制诊断信息。",
   "The console is available only for a running VM.": "仅可打开正在运行的虚拟机的控制台。",
   "Your account needs VM.Console permission for this VM.": "您的账户需要此虚拟机的 VM.Console 权限。",
+  "Your account needs VM.Console permission for this container.": "您的账户需要此容器的 VM.Console 权限。",
   "Backups": "备份",
   "Available archives and the 50 most recent visible backup tasks on this node": "此节点上可用的备份和最近 50 项可见的备份任务",
   "No backup storage is visible to this account.": "此帐户看不到可存放备份的存储。",
@@ -347,6 +350,7 @@
   "Your account does not have permission for this operation.": "您的账户无权执行此操作。",
   "The Proxmox node is unreachable.": "无法连接到 Proxmox 节点。",
   "The server returned an unexpected response.": "服务器返回了意外的响应。",
+  "The server response exceeds the {size} MiB limit.": "服务器响应超过了 {size} MiB 的限制。",
   "The server did not respond in time.": "服务器响应超时。",
   "This account requires a second factor. Use the Proxmox web interface.": "此账户需要双重验证，请使用 Proxmox 网页界面。",
   "No nodes are available in the resource list.": "资源列表中没有可用节点。",

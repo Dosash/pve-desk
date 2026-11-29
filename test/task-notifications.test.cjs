@@ -117,12 +117,13 @@ test('a delayed warning updates the open log after pagination and notifies once'
 test('watches a submitted task once, retries a network failure and reports its final result', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const results = [];
+  const failures = [];
   let reads = 0;
   const monitor = createTaskMonitor(async () => {
     ++reads;
     if (reads === 1) throw new Error('Disconnected');
     return reads === 2 ? { status: 'running' } : { status: 'stopped', exitstatus: 'error' };
-  }, (...result) => results.push(result));
+  }, (...result) => results.push(result), error => failures.push(error.message));
   monitor.track(task);
   monitor.track(task);
   for (const delay of [2000, 4000, 2000, 30000]) {
@@ -131,6 +132,7 @@ test('watches a submitted task once, retries a network failure and reports its f
   }
   assert.equal(reads, 3);
   assert.deepEqual(results, [[task, 'error']]);
+  assert.deepEqual(failures, ['Disconnected']);
 });
 
 test('an old response cannot notify or cancel a watch in a new session', async (t) => {

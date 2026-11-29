@@ -24,7 +24,7 @@ function testCertificate() {
 }
 
 function mockProxmox() {
-  const counts = { password: 0, challenge: 0, rejected: 0, accepted: 0, resources: 0 };
+  const counts = { password: 0, challenge: 0, rejected: 0, accepted: 0, resources: 0, guestStatus: 0 };
   const ticket = 'PVE:fake-session';
   const code = '012345';
   let challenge;
@@ -65,6 +65,12 @@ function mockProxmox() {
     }
     if (req.url === '/api2/json/version') return reply(200, { version: '9.0' });
     if (req.url === '/api2/json/nodes/test-node/status') return reply(200, {});
+    if (req.url === '/api2/json/nodes/test-node/qemu')
+      return reply(200, [{ vmid: 104, name: 'demo-guest', status: 'running' }]);
+    if (req.url === '/api2/json/nodes/test-node/qemu/104/status/current') {
+      counts.guestStatus++;
+      return reply(200, { status: 'running', uptime: 3723 });
+    }
     return reply(200, []);
   });
   return { server, counts };
@@ -110,7 +116,8 @@ async function connectToRenderer(profile) {
 async function check() {
   const root = path.resolve(__dirname, '..');
   const zip = path.join(root, 'dist', 'PVE-Desk-Portable-' + require('../package.json').version + '-x64.zip');
-  const unpacked = await mkdtemp(path.join(os.tmpdir(), 'pve-desk-sign-in-'));
+  // Exercise URL encoding even when Windows TEMP does not contain an 8.3 alias.
+  const unpacked = await mkdtemp(path.join(os.tmpdir(), 'pve-desk~sign-in-'));
   const profile = path.join(unpacked, 'data');
   const exe = path.join(unpacked, 'PVE Desk.exe');
   const { server, counts } = mockProxmox();
@@ -131,9 +138,24 @@ async function check() {
     childExit = once(child, 'exit');
     page = await connectToRenderer(profile);
     const { evaluate } = page;
-    const until = (condition, label) => waitFor(() => evaluate(condition), label);
-    async function password(user) {
-      await until("document.querySelector('#password')", 'the password form');
+    const until = (condition, label) => waitFor(() => evaluate('Boolean(' + condition + ')'), label);
+    await until("document.readyState === 'complete' && document.getElementById('root')", 'the packaged renderer to load');
+    assert.equal(await evaluate("typeof window.desk?.guestStatus === 'function' && typeof require === 'undefined'"), true);
+    // A normal script element is subject to the document's CSP, including when
+    // created by automation. Wait for Chromium's enforcement event as evidence.
+    await evaluate(`
+      document.addEventListener('securitypolicyviolation', event => {
+        if (event.blockedURI === 'inline' && event.effectiveDirective === 'script-src-elem')
+          document.body.dataset.inlineBlocked = 'yes';
+      }, { once: true });
+      const probe = document.createElement('script');
+      probe.textContent = "document.body.dataset.inlineExecuted = 'yes'";
+      document.head.append(probe);
+      probe.remove();
+    `);
+    await until("document.body.dataset.inlineBlocked === 'yes' && !document.body.dataset.inlineExecuted", 'enforced script CSP');
+    async function password(user, stage) {
+      await until("document.querySelector('#login-form #password')", 'the password form ' + stage);
       await evaluate("document.querySelector('#username').value = " + JSON.stringify(user)
         + "; document.querySelector('#password').value = 'test-password'; document.querySelector('#login-form').requestSubmit()");
     }
@@ -145,16 +167,16 @@ async function check() {
     const connected = "document.querySelector('.hero-name h2')?.textContent === 'test-node'";
     const sessionFile = path.join(profile, 'session.bin');
 
-    await password('operator');
+    await password('operator', 'at startup');
     await until(codeFocused, 'the focused one-time code field');
     await assert.rejects(stat(sessionFile), { code: 'ENOENT' });
     await evaluate("document.querySelector('[data-act=cancel-login]').click()");
     await until("document.activeElement?.id === 'password' && document.querySelector('#username').value === 'operator'", 'cancellation');
 
-    await password('reader');
+    await password('reader', 'after cancelling TOTP');
     await until(connected, 'the password-only overview');
     await evaluate("document.querySelector('[data-act=logout]').click()");
-    await password('operator');
+    await password('operator', 'after signing out');
     await until(codeFocused, 'a new code request');
     await code('999999');
     await until(codeFocused + " && !document.activeElement.value && document.querySelector('#login-error').textContent.includes('Try a new code')", 'the code retry prompt');
@@ -164,6 +186,18 @@ async function check() {
     assert.ok((await stat(sessionFile)).size > 0);
     assert.deepEqual([counts.challenge, counts.rejected, counts.accepted, counts.password], [2, 1, 1, 1]);
     console.log('Verified password sign-in, TOTP cancellation, rejected code and successful retry through the packaged UI.');
+
+    await evaluate("document.querySelector('[data-nav=guests]').click()");
+    const guest = 'button[data-guest="qemu/104"]';
+    await until("document.querySelector('[data-nav=guests][aria-current=page]') && document.querySelector('" + guest + "')", 'the guests page');
+    await evaluate("document.querySelector('" + guest + "').click()");
+    await until("document.querySelector('#dialog[open] h2')?.textContent === 'demo-guest' && document.querySelector('#dialog [data-cmd=reboot]')", 'the guest card');
+    assert.ok(counts.guestStatus > 0, 'Guest status must traverse preload, main and HTTPS');
+    await evaluate("document.querySelector('#dialog [data-cmd=reboot]').click()");
+    await until("document.querySelector('#dialog[open] [data-act=power][data-cmd=reboot]') && document.querySelector('#dialog h2').textContent.includes('demo-guest')", 'the reboot confirmation dialog');
+    await evaluate("document.querySelector('#dialog [data-act=close]').click()");
+    await until("!document.querySelector('#dialog[open]')", 'confirmation dismissal');
+    console.log('Verified enforced CSP, guest card and reboot confirmation via the real preload and mock HTTPS API.');
 
     execFileSync('pwsh', ['-NoProfile', '-NonInteractive', '-Command',
       "if (!(Get-Process -Id " + child.pid + ").CloseMainWindow()) { throw 'Could not close the test window.' }"]);
@@ -177,6 +211,16 @@ async function check() {
     await until("document.visibilityState === 'visible'", 'the restored window');
     await waitFor(() => counts.resources > hiddenCount, 'a fresh overview after restoring');
     console.log('Verified the real window pauses resource requests in the tray and refreshes on return.');
+  } catch (error) {
+    if (page) {
+      const screen = await page.evaluate(`({
+        form: document.querySelector('form')?.id || 'none',
+        languageChooser: !!document.querySelector('.language-options'),
+        ipcSourceRejected: document.querySelector('#root')?.textContent.includes('Invalid request source.')
+      })`).catch(() => null);
+      console.error('Sign-in screen state:', screen);
+    }
+    throw error;
   } finally {
     page?.close();
     if (child && child.exitCode === null) child.kill();

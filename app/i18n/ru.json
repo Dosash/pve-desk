@@ -1,6 +1,9 @@
 {
+  "Copy diagnostics": "Скопировать диагностику",
+  "Diagnostics copied.": "Диагностика скопирована.",
   "The console is available only for a running VM.": "Консоль доступна только для работающей ВМ.",
   "Your account needs VM.Console permission for this VM.": "Для этой ВМ вашей учётной записи требуется право VM.Console.",
+  "Your account needs VM.Console permission for this container.": "Для этого контейнера вашей учётной записи требуется право VM.Console.",
   "Backups": "Резервные копии",
   "Available archives and the 50 most recent visible backup tasks on this node": "Доступные архивы и 50 последних видимых заданий резервного копирования на узле",
   "No backup storage is visible to this account.": "Для этой учётной записи не видно хранилищ резервных копий.",
@@ -347,6 +350,7 @@
   "Your account does not have permission for this operation.": "У учётной записи нет прав на эту операцию.",
   "The Proxmox node is unreachable.": "Узел Proxmox недоступен.",
   "The server returned an unexpected response.": "Сервер вернул неожиданный ответ.",
+  "The server response exceeds the {size} MiB limit.": "Размер ответа сервера превышает {size} МиБ.",
   "The server did not respond in time.": "Сервер не ответил вовремя.",
   "This account requires a second factor. Use the Proxmox web interface.": "Для этой учётной записи требуется второй фактор. Используйте веб-интерфейс Proxmox.",
   "No nodes are available in the resource list.": "В списке ресурсов нет доступных узлов.",

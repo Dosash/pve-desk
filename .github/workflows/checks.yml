@@ -23,7 +23,7 @@ jobs:
       - run: npm test
 
   first-screen:
-    name: Windows portable first screen
+    name: Windows packages and end-to-end UI
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
@@ -34,7 +34,7 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci
-      - run: npm run assets
-      - run: npm exec -- electron-builder --win zip --x64 --publish never
+      - run: npm run dist
       - run: ./scripts/check-first-screen.ps1
         shell: pwsh
+      - run: node scripts/check-sign-in.cjs

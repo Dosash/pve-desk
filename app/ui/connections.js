@@ -15,7 +15,8 @@ function savedServersCard() {
   }).join('');
   return `<section class="card settings-card"><div class="card-head saved-servers-head">
     <h2>${tr('Saved Proxmox servers')}</h2>${btn('add-server', tr('Add server'), '', 'primary')}</div>
-    <ul class="saved-servers">${rows}</ul></section>`;
+    <ul class="saved-servers">${rows}</ul>
+    <div class="card-foot">${btn('copy-diagnostics', tr('Copy diagnostics'), 'copy')}</div></section>`;
 }
 
 function signedOutConnections() {

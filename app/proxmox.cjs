@@ -84,7 +84,11 @@ function agentFor(server) {
   return agents.get(server);
 }
 
-function request(path, session, form, method = form ? 'POST' : 'GET', server = session.server) {
+const mib = 1024 * 1024;
+// Storage content is unpaginated. 32 MiB fits roughly 65,000 archive records of 512 bytes each.
+// Keep ordinary inventory, status and paginated log replies within 8 MiB per request.
+function request(path, session, form, method = form ? 'POST' : 'GET', server = session.server, signal) {
+  const limitMiB = path.includes('/content?content=backup') ? 32 : 8;
   const body = form ? new URLSearchParams(form).toString() : undefined;
   const headers = { Accept: 'application/json' };
   if (session) headers.Cookie = 'PVEAuthCookie=' + session.ticket;
@@ -99,13 +103,20 @@ function request(path, session, form, method = form ? 'POST' : 'GET', server = s
       {
         method,
         headers,
+        signal,
         agent: agentFor(server),
       },
       (res) => {
-        let raw = '';
-        res.setEncoding('utf8');
+        const chunks = [];
+        let bytes = 0;
         res.on('data', (chunk) => {
-          raw += chunk;
+          const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+          bytes += buffer.length;
+          if (bytes > limitMiB * mib) {
+            res.destroy(new Error(tr('The server response exceeds the {size} MiB limit.', { size: limitMiB })));
+            return;
+          }
+          chunks.push(buffer);
         });
         res.on('error', reject);
         res.on('end', () => {
@@ -121,7 +132,7 @@ function request(path, session, form, method = form ? 'POST' : 'GET', server = s
             return reject(error);
           }
           try {
-            resolve(JSON.parse(raw).data);
+            resolve(JSON.parse(Buffer.concat(chunks, bytes).toString('utf8')).data);
           } catch {
             reject(new Error(tr('The server returned an unexpected response.')));
           }
@@ -132,6 +143,11 @@ function request(path, session, form, method = form ? 'POST' : 'GET', server = s
     req.on('error', reject);
     req.end(body);
   });
+}
+
+function read(path, session, signal) {
+  signal?.throwIfAborted();
+  return request(path, session, undefined, 'GET', session.server, signal);
 }
 
 function isChallengeTicket({ ticket, username }) {
@@ -192,15 +208,16 @@ function archiveGuestType(archive) {
   return /:backup\/vzdump-(qemu|lxc)-/.exec(archive.volid)?.[1];
 }
 
-async function latestGuestArchives(session, node, guests, vmid, isCurrent = () => true) {
+async function latestGuestArchives(session, node, guests, vmid, signal) {
   const base = nodePath(node) + '/storage';
-  const stores = await request(base + '?content=backup&enabled=1', session);
-  if (!isCurrent()) return { archives: {}, storageIssues: [] };
+  const stores = await read(base + '?content=backup&enabled=1', session, signal);
+  signal?.throwIfAborted();
   const online = stores.filter((store) => Number(store.active) === 1);
   const query = vmid === undefined ? '' : '&vmid=' + encodeURIComponent(vmid);
   const results = await Promise.allSettled(online.map(({ storage }) =>
-    request(base + '/' + encodeURIComponent(storage) + '/content?content=backup' + query, session),
+    read(base + '/' + encodeURIComponent(storage) + '/content?content=backup' + query, session, signal),
   ));
+  signal?.throwIfAborted();
 
   const visible = new Set(guests.map(g => g.type + '/' + g.vmid));
   const archives = {};
@@ -230,14 +247,14 @@ async function latestGuestArchives(session, node, guests, vmid, isCurrent = () =
   return { archives, storageIssues };
 }
 
-async function latestVmBackup(session, guest, isCurrent) {
+async function latestVmBackup(session, guest, signal) {
   if (guest.type !== 'qemu') throw new Error(tr('Guest not found. Refresh the resource list.'));
-  const { archives, storageIssues } = await latestGuestArchives(session, guest.node, [guest], guest.vmid, isCurrent);
+  const { archives, storageIssues } = await latestGuestArchives(session, guest.node, [guest], guest.vmid, signal);
   return { latest: archives['qemu/' + guest.vmid] || null, incomplete: storageIssues.length > 0 };
 }
 
 const caches = new WeakMap();
-async function cachedRead(session, path, ttl) {
+async function cachedRead(session, path, ttl, signal) {
   let cache = caches.get(session);
   if (!cache) {
     cache = new Map();
@@ -245,35 +262,35 @@ async function cachedRead(session, path, ttl) {
   }
   const previous = cache.get(path);
   if (previous && Date.now() < previous.expires) return previous.data;
-  const data = await request(path, session);
+  const data = await read(path, session, signal);
+  signal?.throwIfAborted();
   cache.set(path, { data, expires: Date.now() + ttl });
   return data;
 }
 
-async function snapshot(session, selectedNode, page = 'overview') {
-  const [resources, version] = await Promise.all([
-    request('/cluster/resources', session),
-    cachedRead(session, '/version', 60000),
-  ]);
+async function snapshot(session, selectedNode, page = 'overview', signal) {
+  const resources = await read('/cluster/resources', session, signal);
+  signal?.throwIfAborted();
   const nodes = resources.filter((r) => r.type === 'node');
   const node =
     nodes.find((r) => r.node === selectedNode) || nodes.find((r) => r.status === 'online') || nodes[0];
   if (!node) throw new Error(tr('No nodes are available in the resource list.'));
   const base = nodePath(node.node);
-  const fields = {};
+  const fields = { version: cachedRead(session, '/version', 60000, signal) };
   if (page === 'overview') {
-    fields.status = request(base + '/status', session);
-    fields.history = cachedRead(session, base + '/rrddata?timeframe=hour&cf=AVERAGE', 60000);
+    fields.status = read(base + '/status', session, signal);
+    fields.history = cachedRead(session, base + '/rrddata?timeframe=hour&cf=AVERAGE', 60000, signal);
   }
   if (page === 'guests' || page === 'overview') {
-    fields.lxc = request(base + '/lxc', session);
-    fields.qemu = request(base + '/qemu', session);
+    fields.lxc = read(base + '/lxc', session, signal);
+    fields.qemu = read(base + '/qemu', session, signal);
   }
-  if (page === 'storage' || page === 'overview') fields.storage = request(base + '/storage', session);
-  if (page === 'tasks') fields.tasks = request(base + '/tasks?limit=100&source=all', session);
+  if (page === 'storage' || page === 'overview') fields.storage = read(base + '/storage', session, signal);
+  if (page === 'tasks') fields.tasks = read(base + '/tasks?limit=100&source=all', session, signal);
 
   const keys = Object.keys(fields);
   const results = await Promise.allSettled(Object.values(fields));
+  signal?.throwIfAborted();
   const values = {};
   const unavailable = [];
   for (const [i, result] of results.entries()) {
@@ -311,7 +328,7 @@ async function snapshot(session, selectedNode, page = 'overview') {
     page,
     nodes,
     node,
-    version,
+    version: values.version || {},
     resources: inventory,
     status: values.status || null,
     history: values.history || [],
@@ -321,4 +338,4 @@ async function snapshot(session, selectedNode, page = 'overview') {
   };
 }
 
-module.exports = { normalizeOrigin, inspectServer, trustedCertificate, request, login, beginLogin, completeTotp, isChallengeTicket, snapshot, nodePath, guestPath, latestVmBackup, latestGuestArchives };
+module.exports = { normalizeOrigin, inspectServer, trustedCertificate, request, read, login, beginLogin, completeTotp, isChallengeTicket, snapshot, nodePath, guestPath, latestVmBackup, latestGuestArchives };

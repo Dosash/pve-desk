@@ -106,7 +106,7 @@ test('an idle session retries a transient failure, signs out on 401, and stops r
   t.mock.timers.enable({ apis: ['Date', 'setTimeout'] });
   const results = [596, 200, 401];
   const { renewals } = fakeProxmox(t, { renewal: () => results.shift() });
-  const { desk, window, origins } = await mainFixture(t);
+  const { desk, window, origins, clipboard } = await mainFixture(t);
   assert.deepEqual(await desk.login(origins[0], username, 'fixture-password'), { ok: true, value: username });
   window.emit('close', { preventDefault() {} });
   const events = new EventEmitter();
@@ -127,6 +127,9 @@ test('an idle session retries a transient failure, signs out on 401, and stops r
   assert.deepEqual(renewals, [hour, hour + 60000, 2 * hour + 60000]);
   assert.equal(ended, 1);
   assert.equal((await desk.connection()).value.username, undefined);
+  assert.ok((await desk.copyDiagnostics()).ok);
+  assert.match(clipboard.text, /\trenew-session\tHTTP 596\b/);
+  assert.match(clipboard.text, /\trenew-session\tHTTP 401\b/);
 });
 
 test('moving the system clock back reschedules an early renewal timer in the tray', async t => {

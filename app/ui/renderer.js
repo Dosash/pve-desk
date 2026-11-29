@@ -289,6 +289,7 @@ function paint() {
     }</div></div><div class="refresh-group">${data ? `<span class="updated">${tr('Updated at {time}', { time: timeOf(data.updated, true) })}</span>` : ''}${btn('refresh', tr('Refresh'), 'refresh-cw')}</div>`,
   );
   const missing = {
+    version: tr('Proxmox VE version'),
     status: tr('node status'),
     history: tr('usage history'),
     lxc: tr('containers'),
@@ -329,7 +330,7 @@ function hero() {
     s = d.status || {};
   return `<div class="hero"><div class="hero-body"><div class="platform"><i aria-hidden="true"></i>Proxmox Virtual Environment</div>
     <div class="hero-name"><h2>${esc(n.node)}</h2>${pill(n.status)}</div>
-    <div class="hero-meta"><span>${icon('network', 15)} ${esc(new URL(state.connection.origin).hostname)}</span><span>${icon('layers', 15)} PVE ${esc(d.version.version)}</span><span>${icon('clock-3', 15)} ${tr('Uptime')} ${uptime(s.uptime ?? n.uptime)}</span></div></div>${hardware()}</div>`;
+    <div class="hero-meta"><span>${icon('network', 15)} ${esc(new URL(state.connection.origin).hostname)}</span><span>${icon('layers', 15)} PVE ${esc(d.version.version || '—')}</span><span>${icon('clock-3', 15)} ${tr('Uptime')} ${uptime(s.uptime ?? n.uptime)}</span></div></div>${hardware()}</div>`;
 }
 function metric(title, ico, value, detail) {
   return `<div class="metric"><div class="metric-head">${icon(ico, 16)}<span>${esc(title)}</span></div><div class="metric-number">${esc(value)}</div><div class="muted metric-detail">${esc(detail)}</div></div>`;
@@ -484,9 +485,7 @@ async function refresh(selected) {
   const gen = generation,
     page = state.page,
     node = wantedNode;
-  // A long backup log must not hold up the next page or a different node.
-  const leavingBackups = pendingRefresh?.page === 'backups' && (page !== 'backups' || pendingRefresh.node !== node);
-  if (pendingRefresh && !leavingBackups) {
+  if (pendingRefresh && pendingRefresh.page === page && pendingRefresh.node === node) {
     refreshAgain = true;
     return;
   }
@@ -522,6 +521,7 @@ async function refresh(selected) {
 }
 function navigate(page) {
   if (!pages[page]) return;
+  if (page !== state.page && dialog.open) closeDialog();
   state.page = page;
   shell();
   $('#scroll').scrollTop = 0;
@@ -556,6 +556,7 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 function stopDialogWatch() {
+  if (dialog.open) void window.desk.cancelDialogReads();
   selection++;
   clearTimeout(dialogTimer);
   resumeDialog = undefined;
@@ -840,6 +841,7 @@ document.addEventListener('change', async (e) => {
     return;
   }
   if (e.target.id === 'node-select') {
+    if (dialog.open) closeDialog();
     refresh(e.target.value);
     paint();
   }
@@ -906,6 +908,10 @@ document.addEventListener('click', async (e) => {
     if (act === 'repository') return await call('openRepository');
     if (act === 'latest-release') return await call('openLatestRelease');
     if (act === 'cloudtips') return await call('openCloudTips');
+    if (act === 'copy-diagnostics') {
+      await call('copyDiagnostics');
+      return toast(tr('Diagnostics copied.'));
+    }
     if (act === 'settings') return signedOutConnections();
     if (act === 'connect-server') return await connectToSavedServer(el.dataset.origin);
     if (act === 'add-server' || act === 'edit-server') return showSavedServerForm(el.dataset.origin);

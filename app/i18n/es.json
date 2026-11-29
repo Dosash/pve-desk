@@ -1,6 +1,9 @@
 {
+  "Copy diagnostics": "Copiar diagnóstico",
+  "Diagnostics copied.": "Diagnóstico copiado.",
   "The console is available only for a running VM.": "La consola solo está disponible para una VM en ejecución.",
   "Your account needs VM.Console permission for this VM.": "Tu cuenta necesita el permiso VM.Console para esta VM.",
+  "Your account needs VM.Console permission for this container.": "Tu cuenta necesita el permiso VM.Console para este contenedor.",
   "Backups": "Copias de seguridad",
   "Available archives and the 50 most recent visible backup tasks on this node": "Archivos disponibles y las 50 últimas tareas de copia visibles en este nodo",
   "No backup storage is visible to this account.": "Esta cuenta no tiene ningún almacenamiento de copias visible.",
@@ -347,6 +350,7 @@
   "Your account does not have permission for this operation.": "Su cuenta no tiene permiso para esta operación.",
   "The Proxmox node is unreachable.": "No se puede acceder al nodo Proxmox.",
   "The server returned an unexpected response.": "El servidor devolvió una respuesta inesperada.",
+  "The server response exceeds the {size} MiB limit.": "La respuesta del servidor supera el límite de {size} MiB.",
   "The server did not respond in time.": "El servidor no respondió a tiempo.",
   "This account requires a second factor. Use the Proxmox web interface.": "Esta cuenta requiere un segundo factor. Use la interfaz web de Proxmox.",
   "No nodes are available in the resource list.": "No hay nodos disponibles en la lista de recursos.",
