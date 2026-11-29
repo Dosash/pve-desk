@@ -664,7 +664,8 @@ async function openWindow() {
       diagnostics.record('close-consoles', error);
     }
   });
-  await window.loadFile(documentPath);
+  // Load the exact file URL trusted by the IPC and navigation checks (including 8.3 paths).
+  await window.loadURL(localURL);
 }
 
 if (!app.requestSingleInstanceLock()) app.quit();

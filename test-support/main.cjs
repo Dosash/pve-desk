@@ -5,7 +5,6 @@ const fs = require('node:fs/promises');
 const Module = require('node:module');
 const os = require('node:os');
 const path = require('node:path');
-const { pathToFileURL } = require('node:url');
 
 // Run the production preload, IPC handlers, preferences and ticket writes on an isolated profile.
 async function mainFixture(t, configure) {
@@ -41,8 +40,8 @@ async function mainFixture(t, configure) {
         send: (name, ...args) => ipcRenderer.emit(name, {}, ...args),
       });
     }
-    async loadFile(file) {
-      this.webContents.mainFrame = { url: pathToFileURL(file).href };
+    async loadURL(url) {
+      this.webContents.mainFrame = { url };
       this.emit('ready-to-show');
       ready.resolve();
     }
