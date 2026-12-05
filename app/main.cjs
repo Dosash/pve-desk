@@ -596,16 +596,6 @@ function updateTrayMenu() {
   ]));
 }
 
-function hideToTray() {
-  for (const child of window.getChildWindows()) {
-    if (child.isVisible()) {
-      child.hide();
-      window.once('show', () => { if (!child.isDestroyed()) child.show(); });
-    }
-  }
-  window.hide();
-}
-
 async function onWindowClose(event) {
   if (quitting) return;
   event.preventDefault();
@@ -624,7 +614,7 @@ async function onWindowClose(event) {
     }
   }
   if (quitting || !window || window.isDestroyed()) return;
-  if (action === 'tray') hideToTray();
+  if (action === 'tray') window.hide();
   if (action === 'quit') app.quit();
 }
 

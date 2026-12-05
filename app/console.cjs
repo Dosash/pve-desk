@@ -63,10 +63,10 @@ function allowsConsolePage(target, url) {
     && next.searchParams.get('vmid') === url.searchParams.get('vmid') && next.searchParams.get(viewer) === '1';
 }
 
-async function openConsole(parent, guest, auth) {
+async function openConsole(mainWindow, guest, auth) {
   const isolated = consoleSession ??= newConsoleSession(auth.server);
   await updateConsoleTicket(auth);
-  if (consoleSession !== isolated || parent.isDestroyed()) throw new Error(tr('The session has changed.'));
+  if (consoleSession !== isolated || mainWindow.isDestroyed()) throw new Error(tr('The session has changed.'));
   const existing = consoles.get(guest.id);
   if (existing) {
     if (existing.isMinimized()) existing.restore();
@@ -75,7 +75,7 @@ async function openConsole(parent, guest, auth) {
   }
   const url = consoleURL(auth.server.origin, guest);
   const terminal = new BrowserWindow({
-    parent, title: tr(guest.type === 'qemu' ? 'VM console' : 'LXC console ·') + ' ' + guest.vmid, width: 960, height: 620, show: false,
+    title: tr(guest.type === 'qemu' ? 'VM console' : 'LXC console ·') + ' ' + guest.vmid, width: 960, height: 620, show: false,
     backgroundColor: '#141414',
     webPreferences: { session: isolated, sandbox: true, contextIsolation: true, nodeIntegration: false },
   });
@@ -89,9 +89,7 @@ async function openConsole(parent, guest, auth) {
   terminal.webContents.on('will-prevent-unload', (event) => event.preventDefault());
   try {
     await terminal.loadURL(url.href);
-    const show = () => { if (!terminal.isDestroyed()) terminal.show(); };
-    if (parent.isVisible()) show();
-    else parent.once('show', show);
+    if (!terminal.isDestroyed()) terminal.show();
   } catch (error) {
     if (!terminal.isDestroyed()) terminal.destroy();
     throw new Error(tr('Could not open the Proxmox console.') + ' ' + error.message);
