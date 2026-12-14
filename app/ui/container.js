@@ -41,8 +41,7 @@ function showContainer(guest, notice = '') {
   const data = {};
   const errors = {};
   const pending = new Map();
-  let nextConfig = 0;
-  let nextNetwork = 0;
+  const nextRead = { config: 0, interfaces: 0 };
   let openingConsole = false;
   const shell = `<section id="container-sheet" aria-labelledby="dialog-title">
     <header class="ct-heading"><div class="tile blue">${icon('box', 22)}</div><div>
@@ -76,7 +75,7 @@ function showContainer(guest, notice = '') {
       content = `<section class="ct-notes"><div class="card-head"><h3>${tr('Note')}</h3>${edit}</div>${configMessage}${note}
         ${notice ? '<small role="status">' + esc(notice) + '</small>' : ''}</section>
         <div class="ct-columns"><section><h3>${tr('Resources')}</h3>${details([
-          [tr('Processor'), num(s.cpus ?? c?.cores ?? guest.maxcpu) + ' CPU · ' + fmtPct(pct(s.cpu))],
+          [tr('Processor'), num(s.cpus ?? c?.cores ?? guest.maxcpu) + ' CPU · ' + fmtPct(cpuPct(s.cpu))],
           [tr('Memory'), usage(s.mem, s.maxmem ?? guest.maxmem)], [tr('Swap'), usage(s.swap, s.maxswap)],
           [tr('Root disk'), usage(s.disk, s.maxdisk ?? guest.maxdisk)],
           [tr('Read / write'), bytes(s.diskread) + ' / ' + bytes(s.diskwrite)],
@@ -102,39 +101,40 @@ function showContainer(guest, notice = '') {
 
   async function read(key, method, current) {
     const visible = visibilityGeneration;
-    if (pending.get(key) === visible) return;
-    pending.set(key, visible);
-    const fresh = () => visible === visibilityGeneration && current();
+    if (pending.get(key)?.visible === visible || Date.now() < (nextRead[key] ?? 0)) return;
+    const request = { visible };
+    pending.set(key, request);
+    const fresh = () => pending.get(key) === request && visible === visibilityGeneration && current();
     try {
       const value = await call(method, id);
-      if (fresh()) {
-        data[key] = value;
-        errors[key] = '';
-      }
+      if (value === undefined || !fresh()) return;
+      data[key] = value;
+      errors[key] = '';
     } catch (error) {
-      if (fresh()) errors[key] = error.message;
+      if (!fresh()) return;
+      errors[key] = error.message;
     } finally {
-      if (pending.get(key) === visible) pending.delete(key);
-      if (fresh()) render();
+      if (pending.get(key) === request) pending.delete(key);
     }
+    // A read cancelled in the tray must be retried as soon as the window returns.
+    if (key !== 'status') nextRead[key] = Date.now() + 15000;
+    render();
   }
 
   function readNetwork(current) {
-    if (section === 'network' && data.status?.status === 'running' && Date.now() >= nextNetwork) {
-      nextNetwork = Date.now() + 15000;
+    if (section === 'network' && data.status?.status === 'running') {
       void read('interfaces', 'containerInterfaces', current);
     }
   }
   const watching = watchDialog(shell, async (current) => {
-    if (Date.now() >= nextConfig) {
-      nextConfig = Date.now() + 15000;
-      void read('config', 'containerConfig', current);
-    }
+    void read('config', 'containerConfig', current);
     await read('status', 'guestStatus', current);
     if (current()) {
       if (data.status?.status !== 'running') {
+        pending.delete('interfaces');
         delete data.interfaces;
-        nextNetwork = 0;
+        delete errors.interfaces;
+        nextRead.interfaces = 0;
       }
       readNetwork(current);
     }

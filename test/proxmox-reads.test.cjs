@@ -78,6 +78,54 @@ test('snapshot IPC exposes only the selected inventory, one updated guest and th
   assert.ok(queried.every(path => !path.startsWith('/nodes/alpha/')));
 });
 
+test('malformed node replies preserve cluster data, report unavailable fields and are not cached', async t => {
+  let valid = false;
+  const cachedStore = { node: 'alpha', type: 'storage', id: 'storage/alpha/store', storage: 'store' };
+  await loopback(t, (path, reply) => {
+    if (path === '/cluster/resources') return reply([...nodes, guest, cachedStore]);
+    if (path === '/version') return reply(valid ? { version: 'demo' } : []);
+    if (path === '/nodes/alpha/status') return reply(valid ? { uptime: 42 } : null);
+    if (path.startsWith('/nodes/alpha/rrddata?')) return reply(valid ? [{ time: 100 }] : [null]);
+    if (path === '/nodes/alpha/qemu') return reply(valid ? [{ vmid: 101, status: 'running' }] : {});
+    if (path === '/nodes/alpha/lxc') return reply([{ vmid: '102', status: 'stopped' }]);
+    if (path === '/nodes/alpha/storage') return reply(valid ? [] : [{ storage: null }]);
+    if (path.startsWith('/nodes/alpha/tasks?')) return reply(valid ? [] : null);
+    reply(null, 404);
+  });
+  const { desk } = await signedIn(t);
+  const first = (await desk.snapshot('alpha', 'overview')).value;
+  assert.deepEqual(first.unavailable, ['version', 'status', 'history', 'qemu', 'storage']);
+  assert.deepEqual(first.resources.find(row => row.id === guest.id), guest);
+  assert.deepEqual(first.resources.find(row => row.id === cachedStore.id), cachedStore);
+  assert.equal(first.resources.find(row => row.id === 'lxc/102').status, 'stopped');
+  assert.deepEqual(first.history, []);
+  assert.equal(first.status, null);
+  assert.deepEqual((await desk.snapshot('alpha', 'tasks')).value.unavailable, ['version', 'tasks']);
+
+  valid = true;
+  const next = (await desk.snapshot('alpha', 'overview')).value;
+  assert.deepEqual(next.unavailable, []);
+  assert.equal(next.version.version, 'demo');
+  assert.deepEqual(next.history, [{ time: 100 }]);
+  assert.equal(next.resources.find(row => row.id === guest.id).status, 'running');
+  assert.ok(!next.resources.some(row => row.type === 'storage'));
+  assert.deepEqual((await desk.snapshot('alpha', 'tasks')).value.unavailable, []);
+});
+
+test('storage status reflects numeric and string activity flags', async t => {
+  await loopback(t, (path, reply) => {
+    if (path === '/cluster/resources') return reply(nodes);
+    if (path === '/version') return reply({ version: 'demo' });
+    if (path === '/nodes/alpha/storage') return reply([0, '0', 1, '1'].map((active, i) => ({ storage: 'store-' + i, active })));
+    reply(null, 404);
+  });
+  const { desk } = await signedIn(t);
+  const result = (await desk.snapshot('alpha', 'storage')).value;
+  assert.deepEqual(result.unavailable, []);
+  assert.deepEqual(result.resources.filter(row => row.type === 'storage').map(row => row.status),
+    ['offline', 'offline', 'available', 'available']);
+});
+
 test('chunked replies are bounded by actual bytes and backup storage accepts larger lists', { timeout: 10000 }, async t => {
   const mib = 1024 * 1024;
   const chunk = Buffer.alloc(mib, ' ');

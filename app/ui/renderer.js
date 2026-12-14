@@ -7,8 +7,7 @@ const state = {
   username: '',
   data: null,
   page: 'overview',
-  query: '',
-  filter: 'all',
+  lists: {},
   offline: '',
 };
 const intervalMs = 1000;
@@ -26,12 +25,16 @@ let availableVersion = null;
 function setContent(element, html) {
   const next = element.cloneNode(false);
   next.innerHTML = html;
+  const focusedRowButton = element.id === 'page' && document.activeElement?.closest('tbody button');
   window.morphdom(element, next, {
     childrenOnly: true,
     getNodeKey: (node) =>
-      node.id || (node.nodeName === 'TR' && (node.dataset.task || node.dataset.guest)) || undefined,
+      node.id || (node.nodeName === 'TR' && (node.dataset.task || node.dataset.guest || node.dataset.backup)) || undefined,
     onBeforeElUpdated: (current, updated) => current.id !== 'operation-log' && !current.isEqualNode(updated),
   });
+  // Moving a keyed row on a live sort can blur the very same button.
+  if (focusedRowButton?.isConnected && document.activeElement === document.body)
+    focusedRowButton.focus({ preventScroll: true });
 }
 function resetMonitor() {
   generation++;
@@ -48,9 +51,9 @@ function recordSample(d) {
     sampleNode = d.node.node;
     liveSamples = [];
   }
-  if (!d.status) return;
   const time = d.updated / 1000;
   liveSamples = liveSamples.filter((s) => s.time >= time - 180 && s.time < time);
+  if (!d.status) return;
   if (liveSamples.length && time - liveSamples.at(-1).time > 4) liveSamples.push({ time: time - 0.001 });
   liveSamples.push({
     time,
@@ -90,9 +93,26 @@ const esc = (value) =>
 const icon = (name, size = 18) =>
   `<svg class="icon" width="${size}" height="${size}" aria-hidden="true"><use href="#icon-${name}"></use></svg>`;
 const finite = (n) => n !== null && n !== undefined && Number.isFinite(Number(n));
-const num = (n, digits = 1) =>
-  finite(n) ? Number(n).toLocaleString(i18n.language, { maximumFractionDigits: digits }) : '—';
-const pct = (n, total = 1) => (finite(n) && Number(total) > 0 ? (Number(n) / Number(total)) * 100 : null);
+// Share formatters across rows and samples. Rebuild them when the interface language changes.
+let displayFormats;
+function formats() {
+  const { language } = i18n;
+  if (displayFormats?.language !== language) {
+    const clock = { hour: '2-digit', minute: '2-digit' };
+    displayFormats = {
+      language,
+      number: new Intl.NumberFormat(language, { maximumFractionDigits: 1 }),
+      time: new Intl.DateTimeFormat(language, clock),
+      seconds: new Intl.DateTimeFormat(language, { ...clock, second: '2-digit' }),
+      date: new Intl.DateTimeFormat(language, { day: '2-digit', month: 'short' }),
+      backup: new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }),
+    };
+  }
+  return displayFormats;
+}
+const num = (n) => finite(n) ? formats().number.format(Number(n)) : '—';
+const pct = (n, total) => (finite(n) && finite(total) && Number(total) > 0 ? (Number(n) / Number(total)) * 100 : null);
+const cpuPct = usage => pct(usage, 1);
 const fmtPct = (n) => (finite(n) ? num(n) + ' %' : '—');
 const bytes = (n) => {
   if (!finite(n)) return '—';
@@ -108,13 +128,9 @@ const uptime = (n) =>
       : n >= 3600
         ? tr('{hours} h {minutes} min', { hours: Math.floor(n / 3600), minutes: Math.floor(n / 60) % 60 })
         : tr('{minutes} min', { minutes: Math.floor(n / 60) });
-const timeOf = (ms, seconds = false) =>
-  new Date(ms).toLocaleTimeString(i18n.language, {
-    hour: '2-digit',
-    minute: '2-digit',
-    ...(seconds ? { second: '2-digit' } : {}),
-  });
-const dateOf = (ms) => new Date(ms).toLocaleDateString(i18n.language, { day: '2-digit', month: 'short' });
+const formatDate = (ms, formatter) => Number.isFinite(new Date(ms).getTime()) ? formatter.format(ms) : '—';
+const timeOf = (ms, seconds = false) => formatDate(ms, seconds ? formats().seconds : formats().time);
+const dateOf = (ms) => formatDate(ms, formats().date);
 const guests = () =>
   (state.data?.resources || [])
     .filter((g) => ['qemu', 'lxc'].includes(g.type))
@@ -164,8 +180,7 @@ function signedOut(message = '') {
   resetMonitor();
   state.username = '';
   state.data = null;
-  state.query = '';
-  state.filter = 'all';
+  state.lists = {};
   state.offline = '';
   closeDialog();
   loginView(message);
@@ -239,8 +254,8 @@ function shell() {
     <nav aria-label="${esc(tr('Navigation'))}">${['overview', 'guests', 'storage', 'backups', 'tasks'].map(nav).join('')}</nav><div class="side-bottom">${nav('settings')}
     <div class="account"><div class="avatar">${icon('user-round', 18)}</div><div><strong>${esc(state.username)}</strong><small>${tr('Account')}</small></div><button class="iconbtn" data-act="logout" aria-label="${esc(tr('Sign out'))}" title="${esc(tr('Sign out'))}">${icon('log-out', 16)}</button></div>
     <div class="release-footer">${releaseFooter()}</div></div></aside>
-    <div class="workarea"><header class="toolbar"><div class="crumb">${icon('server', 16)}<span id="active-node"></span>${icon('chevron-right', 13)}<b id="crumb"></b></div><div class="head-right"><span id="connection-state"></span><span class="divider"></span>${btn('web', tr('Web interface'), 'external-link', 'plain')}</div></header>
-    <div id="scroll"><div class="content"><div id="heading"></div><div id="alert"></div><div id="page"></div></div></div></div></div>`;
+    <div class="workarea"><header class="toolbar"><div class="crumb">${icon('server', 16)}<span id="active-node"></span>${icon('chevron-right', 13)}<b id="crumb"></b></div><div class="head-right"><span id="connection-state" role="status"></span><span class="divider"></span>${btn('web', tr('Web interface'), 'external-link', 'plain')}</div></header>
+    <div id="scroll"><div class="content"><div id="heading"></div><div id="alert" role="status"></div><div id="page"></div></div></div></div></div>`;
   paint();
 }
 function paint() {
@@ -316,36 +331,87 @@ function hero() {
 function metric(title, ico, value, detail) {
   return `<div class="metric"><div class="metric-head">${icon(ico, 16)}<span>${esc(title)}</span></div><div class="metric-number">${esc(value)}</div><div class="muted metric-detail">${esc(detail)}</div></div>`;
 }
-function chart() {
-  const d = state.data;
+function chartSeries(d) {
   const end = d.updated / 1000;
   const start = end - 3600;
   const boundary = liveSamples[0]?.time ?? end;
   const archived = d.history
     .filter((r) => r.time >= start && r.time < boundary)
     .sort((a, b) => a.time - b.time);
-  const data = archived.concat(liveSamples);
-  const labels = `<div class="legend"><span><i class="cpu-dot"></i>CPU</span><span><i class="ram-dot"></i>RAM</span></div>`;
+  // Keep gaps in the paths, but only offer real measurements to the inspector.
+  const data = archived.concat(liveSamples).map((r) => ({
+    time: Number(r.time),
+    x: (r.time - start) / 3600,
+    cpu: cpuPct(r.cpu),
+    ram: pct(r.memused, r.memtotal),
+  }));
+  return { start, data, points: data.filter((p) => finite(p.cpu) || finite(p.ram)) };
+}
+const chartY = (value) => 105 - Math.max(0, Math.min(100, value));
+function chartCursor(points, { time, x } = {}) {
+  // A stationary pointer tracks the moving time scale. Keyboard inspection stays on one sample.
+  const target = x === undefined ? time : state.data.updated / 1000 - (1 - x) * 3600;
+  const last = points.length - 1;
+  const index = target === undefined ? last : points.reduce((best, p, i) =>
+    Math.abs(p.time - target) < Math.abs(points[best].time - target) ? i : best, 0);
+  const p = points[index];
+  const stamp = timeOf(p.time * 1000, true), cpu = fmtPct(p.cpu), ram = fmtPct(p.ram);
+  const dot = (key) => finite(p[key]) ? `<i class="${key}" style="top:${chartY(p[key]) / 110 * 100}%"></i>` : '';
+  const visible = time !== undefined || (x !== undefined && Math.abs(p.time - target) <= 60);
+  return `<div id="chart-cursor" role="slider" tabindex="0" aria-label="${esc(tr('CPU and RAM usage in percent over the last hour'))}"
+    aria-valuemin="0" aria-valuemax="${last}" aria-valuenow="${index}" aria-valuetext="${stamp}, CPU ${cpu}, RAM ${ram}"
+    ${x !== undefined ? `data-x="${Number(x)}"` : time !== undefined ? `data-time="${p.time}"` : ''}>
+    ${visible ? `<div class="chart-guide" style="left:${p.x * 100}%">${dot('cpu')}${dot('ram')}
+      <div class="chart-reading ${p.x > 0.5 ? 'left' : ''}"><strong>${stamp}</strong>
+        <span>CPU</span><b>${cpu}</b><span>RAM</span><b>${ram}</b></div></div>` : ''}</div>`;
+}
+function inspectChart(event) {
+  const control = event.target;
+  if (control.id !== 'chart-cursor' || !state.data?.history) return;
+  const { points } = chartSeries(state.data);
+  if (!points.length) return;
+  let choice;
+  if (event.type === 'pointermove' || event.type === 'pointerdown') {
+    const rect = control.getBoundingClientRect();
+    choice = { x: (event.clientX - rect.left) / rect.width };
+  } else if (event.type === 'focusin') {
+    if (control.dataset.x !== undefined) return;
+    choice = { time: points.at(-1).time };
+  } else if (event.type === 'keydown') {
+    const i = Number(control.getAttribute('aria-valuenow'));
+    const keys = { ArrowLeft: i - 1, ArrowDown: i - 1, ArrowRight: i + 1, ArrowUp: i + 1, Home: 0, End: points.length - 1 };
+    if (Object.hasOwn(keys, event.key)) {
+      choice = { time: points[Math.max(0, Math.min(points.length - 1, keys[event.key]))].time };
+    } else if (event.key !== 'Escape') return;
+    event.preventDefault();
+  } else if (event.type === 'pointerout' && control.dataset.x === undefined) return;
+  setContent(control.parentElement, chartCursor(points, choice));
+}
+for (const event of ['pointermove', 'pointerdown', 'pointerout', 'focusin', 'focusout', 'keydown'])
+  document.addEventListener(event, inspectChart);
+function chart() {
+  const { start, data, points } = chartSeries(state.data);
+  const available = data.length > 1 && points.length > 0;
+  const labels = `<div class="legend"><span><i class="cpu-dot"></i>CPU</span><span><i class="ram-dot"></i>RAM</span>${available ? `<span class="chart-hint">${tr('Hover or use the arrow keys')}</span>` : ''}</div>`;
   let graph = empty(tr('Usage history is unavailable.'));
-  if (data.length > 1 && data.some((r) => finite(r.cpu) || finite(r.memused))) {
-    const xx = (r) => ((r.time - start) / Math.max(1, end - start)) * 600;
-    const yy = (v) => 105 - Math.max(0, Math.min(100, v));
+  if (available) {
     function pathFor(key) {
       let previous = false;
       const parts = [];
       for (const row of data) {
-        const value = key === 'cpu' ? pct(row.cpu) : pct(row.memused, row.memtotal);
+        const value = row[key];
         if (!finite(value)) {
           previous = false;
           continue;
         }
-        parts.push(`${previous ? 'L' : 'M'}${xx(row).toFixed(2)},${yy(value).toFixed(2)}`);
+        parts.push(`${previous ? 'L' : 'M'}${(row.x * 600).toFixed(2)},${chartY(value).toFixed(2)}`);
         previous = true;
       }
       return `<path class="series-${key}" d="${parts.join(' ')}" fill="none" vector-effect="non-scaling-stroke" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
     }
-    graph = `<div class="chart-frame"><div class="y-axis"><span>100%</span><span>50%</span><span>0%</span></div><div class="plot"><svg viewBox="0 0 600 110" preserveAspectRatio="none" role="img" aria-label="${esc(tr('CPU and RAM usage in percent over the last hour'))}">${[5, 30, 55, 80, 105].map((y) => `<line x1="0" x2="600" y1="${y}" y2="${y}" vector-effect="non-scaling-stroke" class="chart-grid"/>`).join('')}${pathFor('ram')}${pathFor('cpu')}</svg>
-    <div class="x-axis">${[0, 0.25, 0.5, 0.75, 1].map((p) => `<span>${timeOf((start + p * (end - start)) * 1000)}</span>`).join('')}</div></div></div>`;
+    graph = `<div class="chart-frame"><div class="y-axis"><span>100%</span><span>50%</span><span>0%</span></div><div class="plot"><svg viewBox="0 0 600 110" preserveAspectRatio="none" aria-hidden="true">${[5, 30, 55, 80, 105].map((y) => `<line x1="0" x2="600" y1="${y}" y2="${y}" vector-effect="non-scaling-stroke" class="chart-grid"/>`).join('')}${pathFor('ram')}${pathFor('cpu')}</svg>
+    <div class="chart-overlay">${chartCursor(points, $('#chart-cursor')?.dataset)}</div>
+    <div class="x-axis">${[0, 0.25, 0.5, 0.75, 1].map((p) => `<span>${timeOf((start + p * 3600) * 1000)}</span>`).join('')}</div></div></div>`;
   }
   return `<section class="card chart"><div class="card-head"><h2>${tr('Node load')}</h2><span class="period">${icon('clock-3', 13)} ${tr('Last hour')}</span></div>${labels}${graph}</section>`;
 }
@@ -375,7 +441,7 @@ function overview() {
   const pinned = g.filter((guest) => d.favorites?.includes(guest.id));
   return (
     `<section class="node-panel">${hero()}<div class="metrics">
-    ${metric(tr('Processor'), 'cpu', fmtPct(pct(s.cpu ?? n.cpu)), tr('Logical CPUs: {count}', { count: num(s.cpuinfo?.cpus ?? n.maxcpu) }))}
+    ${metric(tr('Processor'), 'cpu', fmtPct(cpuPct(s.cpu ?? n.cpu)), tr('Logical CPUs: {count}', { count: num(s.cpuinfo?.cpus ?? n.maxcpu) }))}
     ${metric(tr('Memory'), 'memory-stick', fmtPct(pct(memory.used ?? n.mem, memory.total ?? n.maxmem)), tr('{used} of {total}', { used: bytes(memory.used ?? n.mem), total: bytes(memory.total ?? n.maxmem) }))}
     ${metric(tr('Root disk'), 'hard-drive', fmtPct(pct(disk.used ?? n.disk, disk.total ?? n.maxdisk)), tr('{used} of {total}', { used: bytes(disk.used ?? n.disk), total: bytes(disk.total ?? n.maxdisk) }))}
     ${metric(tr('Node guests'), 'layers', num(g.length), tr('{running} of {total} running', { running, total: g.length }))}</div></section>
@@ -387,29 +453,6 @@ function favoriteButton(g) {
   const pinned = !!state.data.favorites?.includes(g.id);
   const label = esc(tr(pinned ? 'Unpin {name} from overview' : 'Pin {name} to overview', { name: guestName(g) }));
   return `<button type="button" class="iconbtn guest-pin" data-act="pin-guest" data-id="${esc(g.id)}" aria-pressed="${pinned}" aria-label="${label}" title="${label}">${icon('star', 16)}</button>`;
-}
-function guestRows(list, headingId = 'page-title') {
-  if (!list.length) return empty(guests().length ? tr('No results. Try another search or filter.') : tr('This node has no virtual machines or containers yet.'));
-  return `<div class="table-scroll"><table aria-labelledby="${headingId}"><thead><tr><th scope="col">${tr('Resource name')}</th><th scope="col">ID</th><th scope="col">${tr('Type')}</th><th scope="col">${tr('Status')}</th><th scope="col">${tr('Memory')}</th></tr></thead><tbody>
-    ${list.map((g) => `<tr data-guest="${esc(g.id)}"><td><div class="guest-name-cell">${favoriteButton(g)}<button class="resource-name" data-guest="${esc(g.id)}"><span class="mini-tile ${g.type === 'lxc' ? 'blue' : 'violet'}">${icon(g.type === 'lxc' ? 'box' : 'monitor', 16)}</span>${esc(guestName(g))}</button></div></td><td class="mono">${g.vmid}</td><td><span class="tag">${g.template ? tr('Template ·') + ' ' : ''}${guestType(g)}</span></td><td>${pill(g.status)}</td><td><div class="row-end">${bytes(g.mem)}${icon('chevron-right', 14)}</div></td></tr>`).join('')}</tbody></table></div>`;
-}
-function filteredGuests() {
-  const term = state.query.trim().toLowerCase();
-  return guests().filter(
-    (g) =>
-      (state.filter === 'all' || g.type === state.filter) &&
-      `${guestName(g)} ${g.vmid}`.toLowerCase().includes(term),
-  );
-}
-function guestPage() {
-  const filters = [
-    ['all', tr('All')],
-    ['lxc', tr('Containers')],
-    ['qemu', 'VM'],
-  ];
-  const create = state.filter !== 'qemu' ? btn('new-container', tr('Create container'), 'box', 'primary',
-    state.data?.node.status === 'online' && !state.offline ? '' : 'disabled') : '';
-  return `<section class="card guest-card"><div class="filters"><div class="segments" role="group" aria-label="${esc(tr('Resource type'))}">${filters.map(([k, v]) => `<button class="${state.filter === k ? 'active' : ''}" aria-pressed="${state.filter === k}" data-filter="${k}">${v}</button>`).join('')}</div><div class="guest-tools"><label class="search">${icon('search', 16)}<input id="search" placeholder="${esc(tr('Search by name or ID'))}" aria-label="${esc(tr('Search by name or ID'))}" value="${esc(state.query)}"></label>${create}</div></div><div id="guest-results">${guestRows(filteredGuests())}</div></section>`;
 }
 function storagePage() {
   return `<div class="storage-grid">${
@@ -560,9 +603,10 @@ function watchDialog(head, read, loading = empty(tr('Loading data…'))) {
       if (!message) {
         message = document.createElement('p');
         message.className = 'watch-error dialog-error';
+        message.setAttribute('role', 'status');
         dialog.append(message);
       }
-      message.textContent = error.message;
+      if (message.textContent !== error.message) message.textContent = error.message;
       delay = retry;
       retry = Math.min(retry * 2, 10000);
     }
@@ -572,7 +616,7 @@ function watchDialog(head, read, loading = empty(tr('Loading data…'))) {
   resumeDialog = sample;
   return sample();
 }
-const backupDate = (seconds) => new Date(seconds * 1000).toLocaleString(i18n.language, { dateStyle: 'medium', timeStyle: 'short' });
+const backupDate = (seconds) => formatDate(seconds * 1000, formats().backup);
 function renderBackupAttempt(attempt) {
   if (!attempt) return esc(tr('No entry for this VM in recent backup tasks'));
   const started = tr('Job started {date}', { date: backupDate(attempt.starttime) });
@@ -595,19 +639,32 @@ function backupPage() {
   const warnings = storageIssues.map(({ reason, storage }) => tr(messages[reason], { storage }));
   if (taskIssue) warnings.push(taskIssue === 'forbidden'
     ? tr('Access to some backup history was denied.') : tr('Some backup history is unavailable.'));
-  const list = guests();
-  const rows = list.map(g => {
+  const items = guests();
+  const { rows, controls } = listControls({
+    items, title: tr('VMs and containers'), placeholder: tr('Search by name or ID'), searchText: guestSearchText,
+    group: tr('Backups'),
+    filters: [
+      ['error', tr('Error'), g => attempts[g.id]?.state === 'error'],
+      ['warning', tr('With warnings'), g => attempts[g.id]?.state === 'warning'],
+      ['running', tr('In progress'), g => attempts[g.id]?.state === 'running'],
+      ['missing', tr('No archive found'), g => !archives[g.id] && !storageIssues.length],
+      ['unavailable', tr('Incomplete data'), g => (!archives[g.id] && storageIssues.length) ||
+        (!attempts[g.id] && taskIssue) || attempts[g.id]?.state === 'unknown'],
+    ],
+  });
+  const body = rows.map(g => {
     const archive = archives[g.id];
     const attempt = attempts[g.id];
     const noCopy = storageIssues.length ? tr('Backup data unavailable') : tr('No backups found in accessible storage');
     const noAttempt = taskIssue ? tr('Backup history unavailable') : tr('No entry in recent backup tasks');
-    return `<tr><td><button class="resource-name" data-guest="${esc(g.id)}"><span class="mini-tile ${g.type === 'lxc' ? 'blue' : 'violet'}">${icon(g.type === 'lxc' ? 'box' : 'monitor', 16)}</span><span>${esc(guestName(g))}<small>${guestType(g)} · ${esc(g.vmid)}</small></span></button></td>
-      <td>${archive ? `${esc(backupDate(archive.ctime))}<small>${esc(archive.storage)}</small>` : esc(noCopy)}</td>
-      <td>${attempt ? `<div class="backup-attempt">${renderBackupAttempt(attempt)}</div>` : esc(noAttempt)}</td></tr>`;
+    return `<tr data-backup="${esc(g.id)}"><td><button class="resource-name" data-guest="${esc(g.id)}"><span class="mini-tile ${g.type === 'lxc' ? 'blue' : 'violet'}">${icon(g.type === 'lxc' ? 'box' : 'monitor', 16)}</span><span>${esc(guestName(g))}<small>${guestType(g)} · ${esc(g.vmid)}</small></span></button></td>
+      <td><span class="compact-label" aria-hidden="true">${tr('Last available backup')}</span>${archive ? `${esc(backupDate(archive.ctime))}<small>${esc(archive.storage)}</small>` : esc(noCopy)}</td>
+      <td><span class="compact-label" aria-hidden="true">${tr('Latest backup attempt')}</span>${attempt ? `<div class="backup-attempt">${renderBackupAttempt(attempt)}</div>` : esc(noAttempt)}</td></tr>`;
   }).join('');
   return `${warnings.length ? `<div class="alert">${icon('triangle-alert', 17)}<div>${warnings.map(w => `<div>${esc(w)}</div>`).join('')}</div></div>` : ''}
-    <section class="card guest-card backup-table"><div class="card-head"><div class="title-count"><h2>${tr('VMs and containers')}</h2><span class="count">${list.length}</span></div></div>
-    ${list.length ? `<div class="table-scroll"><table aria-labelledby="page-title"><thead><tr><th scope="col">${tr('Resource name')}</th><th scope="col">${tr('Last available backup')}</th><th scope="col">${tr('Latest backup attempt')}</th></tr></thead><tbody>${rows}</tbody></table></div>` : empty(tr('This node has no virtual machines or containers yet.'))}</section>`;
+    <section class="card guest-card backup-table">${controls}
+    ${rows.length ? `<div class="table-scroll"><table aria-labelledby="page-title"><thead><tr><th scope="col">${tr('Resource name')}</th><th scope="col">${tr('Last available backup')}</th><th scope="col">${tr('Latest backup attempt')}</th></tr></thead><tbody>${body}</tbody></table></div>`
+    : items.length ? noMatches() : empty(tr('This node has no virtual machines or containers yet.'))}</section>`;
 }
 function showGuest(id) {
   const initial = guests().find((x) => x.id === id);
@@ -662,7 +719,7 @@ function showGuest(id) {
     modal(
       `${heading(g)}${pill(s.status)}${details([
         [tr('Node'), g.node],
-        [tr('Processor'), `${num(s.cpus ?? g.maxcpu)} CPU · ${fmtPct(pct(s.cpu))}`],
+        [tr('Processor'), `${num(s.cpus ?? g.maxcpu)} CPU · ${fmtPct(cpuPct(s.cpu))}`],
         [tr('Memory'), tr('{used} of {total}', { used: bytes(s.mem), total: bytes(s.maxmem) })],
         [tr('Time running'), elapsed],
         [tr('Root disk'), bytes(s.maxdisk ?? g.maxdisk)],
@@ -765,12 +822,6 @@ document.addEventListener('submit', async (e) => {
     }
   }
 });
-document.addEventListener('input', (e) => {
-  if (e.target.id === 'search') {
-    state.query = e.target.value;
-    $('#guest-results').innerHTML = guestRows(filteredGuests());
-  }
-});
 document.addEventListener('change', async (e) => {
   if (e.target.id === 'language-select') {
     const select = e.target;
@@ -826,17 +877,12 @@ document.addEventListener('change', async (e) => {
   }
 });
 document.addEventListener('click', async (e) => {
-  const el = e.target.closest('[data-nav],[data-act],[data-guest],[data-filter],[data-task]');
+  const el = e.target.closest('[data-nav],[data-act],[data-guest],[data-task]');
   if (!el || el.disabled) return;
   try {
     if (el.matches('tr')) el.querySelector('.resource-name').focus();
     if (el.dataset.nav) return navigate(el.dataset.nav);
     if (el.dataset.guest) return await showGuest(el.dataset.guest);
-    if (el.dataset.filter) {
-      state.filter = el.dataset.filter;
-      paint();
-      return;
-    }
     if (el.dataset.task !== undefined) return await openTaskFromList(el);
     const { act, id, cmd } = el.dataset;
     if (act === 'pin-guest') {

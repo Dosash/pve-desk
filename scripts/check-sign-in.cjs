@@ -65,7 +65,10 @@ function mockProxmox() {
     if (req.headers.cookie !== 'PVEAuthCookie=' + ticket) return reply(401);
     if (req.url === '/api2/json/cluster/resources') {
       counts.resources++;
-      return reply(200, [{ id: 'node/test-node', type: 'node', node: 'test-node', status: 'online' }]);
+      return reply(200, [
+        { id: 'node/test-node', type: 'node', node: 'test-node', status: 'online' },
+        { id: 'qemu/104', type: 'qemu', node: 'test-node', vmid: 104, name: 'demo-guest', status: 'running' },
+      ]);
     }
     if (req.url === '/api2/json/cluster/nextid') return reply(200, '112');
     if (req.url === '/api2/json/nodes/test-node/network?type=any_bridge') return reply(200, [{ iface: 'vmbr0' }]);
@@ -78,11 +81,15 @@ function mockProxmox() {
     if (req.url === taskPath + '/status') return reply(200, { status: 'stopped', exitstatus: 'OK', type: 'qmstart' });
     if (req.url === taskPath + '/log?start=0&limit=1000') return reply(200, [{ t: 'Started demo-guest' }]);
     if (req.url === '/api2/json/version') return reply(200, { version: '9.0' });
-    if (req.url === '/api2/json/nodes/test-node/status') return reply(200, {});
+    if (req.url === '/api2/json/nodes/test-node/status') return reply(200, { cpu: 0.125 });
+    if (req.url.startsWith('/api2/json/nodes/test-node/rrddata?')) {
+      const time = Math.floor(Date.now() / 1000);
+      return reply(200, [{ time: time - 120, cpu: 0.5 }, { time: time - 60, cpu: 0.25 }]);
+    }
     if (req.url === '/api2/json/nodes/test-node/qemu')
       return reply(200, [
-        { vmid: 104, name: 'demo-guest', status: 'running' },
-        { vmid: 105, name: 'idle-guest', status: guestStopped ? 'stopped' : 'running' },
+        { vmid: 104, name: 'demo-guest', status: 'running', cpu: 0.125 },
+        { vmid: 105, name: 'idle-guest', status: guestStopped ? 'stopped' : 'running', cpu: 0.5 },
       ]);
     if (req.url === '/api2/json/nodes/test-node/qemu/105/status/current') return reply(200, { status: guestStopped ? 'stopped' : 'running' });
     if (req.url === '/api2/json/access/permissions?path=%2Fvms%2F105') {

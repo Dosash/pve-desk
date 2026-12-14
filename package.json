@@ -1,7 +1,7 @@
 {
   "name": "pve-desk",
   "productName": "PVE Desk",
-  "version": "1.7.2",
+  "version": "1.8.0",
   "description": "Настольный клиент для локального сервера Proxmox VE",
   "author": "PVE Desk",
   "license": "MIT",
@@ -31,6 +31,26 @@
   },
   "dependencies": {
     "semver": "7.8.6"
+  },
+  "allowScripts": {
+    "electron-winstaller@5.4.0": true
+  },
+  "overrides": {
+    "@electron/asar": "$@electron/asar",
+    "@electron/get@3": {
+      "global-agent": "4.1.10"
+    },
+    "app-builder-lib": {
+      "@electron/universal": "3.0.6",
+      "minimatch@10": "11.0.13",
+      "tar": "8.1.8"
+    },
+    "@electron/rebuild": {
+      "node-gyp": "13.2.0"
+    },
+    "temp@0.9.4": {
+      "rimraf": "6.1.5"
+    }
   },
   "devDependencies": {
     "@electron/asar": "4.3.4",
@@ -73,6 +93,7 @@
       "app/ui/index.html",
       "app/ui/style.css",
       "app/ui/renderer.js",
+      "app/ui/lists.js",
       "app/ui/task-log.js",
       "app/ui/connections.js",
       "app/ui/language.js",

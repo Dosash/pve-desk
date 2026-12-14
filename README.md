@@ -11,7 +11,7 @@ PVE Desk is an independent Windows x64 desktop client for Proxmox VE. You can mo
 ## Installation
 
 1. Download the Windows installer (`PVE-Desk-Setup-<version>-x64.exe`) or the portable ZIP (`PVE-Desk-Portable-<version>-x64.zip`) and `SHA256SUMS.txt` from the [latest release](https://github.com/Dosash/pve-desk/releases/latest).
-2. To verify the download, run `Get-FileHash .\PVE-Desk-Setup-1.7.0-x64.exe -Algorithm SHA256` in PowerShell, using the name of the file you downloaded. Compare the result with the entry in `SHA256SUMS.txt`. The version 1.7.0 installer is unsigned.
+2. To verify the download, run `Get-FileHash .\PVE-Desk-Setup-1.8.0-x64.exe -Algorithm SHA256` in PowerShell, using the name of the file you downloaded. Compare the result with the entry in `SHA256SUMS.txt`. The version 1.8.0 installer is unsigned.
 3. Choose your language in the installer. For the portable version, extract the entire ZIP to a writable folder, run `PVE Desk.exe`, and choose a language on first launch. The portable version keeps its profile in the adjacent `data/` folder. On first launch, enter the hostname or IP address of your Proxmox VE node. The default port is 8006. You can also specify a port or enter a full HTTPS URL.
 4. Sign in with your Proxmox account. If you omit the authentication realm, PVE Desk appends `@pam`. If your account uses TOTP, enter the current code from your authenticator app when prompted. For other second factors, use the Proxmox web interface.
 
@@ -21,11 +21,19 @@ To update, open the release from **Update available** and compare the SHA-256 of
 
 ## Node and guest overview
 
-The overview shows node metrics, CPU and memory usage over the past hour, storage usage and pinned guests. Click the star next to a VM or container to pin it here. Until you pin a guest on the selected node, the overview shows its first five guests. For clusters, choose the node in the window header to switch nodes within the current view. Most views, open guest details and the log of a running task refresh once per second. **Backups** refreshes once a minute. Settings refreshes when opened or updated manually. Hiding the window in the tray pauses page and dialog updates. They resume immediately when you reopen it. Select **Refresh** to update it immediately. Each request waits for the previous one to finish. Live samples extend the chart between updates from the Proxmox archive. If the connection drops, the app retries and resumes its usual polling interval once the node is reachable.
+The overview shows node metrics, storage usage and pinned guests. Click a star to pin a guest. With none pinned, you see the first five. In a cluster, switch nodes in the header without leaving the current view.
 
-Open **VMs and containers** to see all guests. Search by name or ID, then open a guest to start it, shut it down gracefully or reboot it. After you confirm an action, its task log opens. **Open in Proxmox** opens the guest in your default browser.
+Hover over the chart to see CPU and RAM usage at a given time in the past hour. To use the keyboard, focus the chart with `Tab`, step through samples with the arrow keys and jump to the first or last with `Home` or `End`. Live samples fill in between Proxmox archive updates.
 
-**Backups** lists the latest available archive and the latest backup attempt for each VM and LXC container on the selected node. The table flags inaccessible storage and links to the task log when available. In a running QEMU VM’s card, **Console** opens its graphical noVNC console in a separate window using your current session. The account needs `VM.Console` on that VM.
+Most views, guest details and running task logs refresh every second, the backup list every minute and settings when opened or refreshed manually. **Refresh** requests fresh data. Each request waits for the previous one. Hiding the window in the tray pauses page and dialog updates. Reopening it refreshes both. After a disconnect, the app retries until normal polling can resume.
+
+In the guest, backup and task lists, `Ctrl+F` focuses the search field and `Esc` clears it.
+
+- In **VMs and containers**, search by name, ID or tag, filter by status or show only pinned guests. Click a heading to sort by name, ID, CPU usage or RAM used.
+- In **Backups**, check each guest’s latest available archive and last attempt. Filter for failed attempts and open their logs. Use separate filters for **No archive found** and **Incomplete data**.
+- **Task log** shows durations. Search by operation, ID or user and filter by result. If you click a notification while filling out a form, the log opens after you close the dialog.
+
+Open a guest to start it, shut it down gracefully or reboot it. Confirming opens the task log. **Open in Proxmox** launches the default browser. For running QEMU VMs, **Console** opens noVNC in a separate window with your current session and requires `VM.Console` on that VM.
 
 ### VMs and containers
 

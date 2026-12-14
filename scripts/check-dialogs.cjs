@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 
 function keyboard(page) {
-  const codes = { Tab: 9, Enter: 13, Escape: 27, ArrowDown: 40, Space: 32 };
+  const codes = { Tab: 9, Enter: 13, Escape: 27, ArrowDown: 40, Space: 32, Home: 36, ArrowRight: 39 };
   async function press(code, shift = false) {
     const key = { key: code === 'Space' ? ' ' : code, code, windowsVirtualKeyCode: codes[code], modifiers: shift ? 8 : 0 };
     const text = code === 'Enter' ? '\r' : code === 'Space' ? ' ' : '';
@@ -60,12 +60,47 @@ async function checkLoginLabels(page, until) {
 
 async function checkGuestDialogs(page, until, denyConsole) {
   const { press, focused, tabTo } = keyboard(page);
+  await until("document.getElementById('chart-cursor')", 'the CPU history');
+  await tabTo('#chart-cursor');
+  await press('Home');
+  await until("document.querySelector('.chart-reading')?.textContent.includes('50 %')", 'the first CPU measurement');
+  await press('ArrowRight');
+  await until("document.querySelector('.chart-reading')?.textContent.includes('25 %')", 'the next CPU measurement');
+  await press('Escape');
+  assert.ok(await focused('#chart-cursor'));
   await tabTo('.nav[data-nav=guests]');
   await press('Enter');
   const guest = 'button[data-guest="qemu/104"]';
   await until("document.querySelector('" + guest + "')", 'the guests table');
   await accessibleName(page, '#guest-results table', 'table', 'VMs and containers');
   assert.equal(await page.evaluate("[...document.querySelectorAll('#guest-results th')].every(th => th.scope === 'col' && th.textContent)"), true);
+  await tabTo('[data-sort=cpu]');
+  await press('Enter');
+  assert.equal(await page.evaluate("document.querySelector('#guest-results tbody tr').dataset.guest"), 'qemu/105');
+  // Simulate a change in the live order while navigating the table by keyboard.
+  assert.ok(await page.evaluate(`(() => {
+    const button = document.querySelector('button[data-guest="qemu/104"]');
+    button.focus();
+    const guest = state.data.resources.find(row => row.id === 'qemu/104');
+    guest.cpu = 0.75;
+    paint();
+    return button === document.activeElement && document.querySelector('tbody tr').contains(button);
+  })()`), 'An updated CPU sort should keep focus on the same guest');
+  for (const type of ['rawKeyDown', 'keyUp']) {
+    await page.command('Input.dispatchKeyEvent', { type, key: 'f', code: 'KeyF', windowsVirtualKeyCode: 70, modifiers: 2 });
+  }
+  assert.ok(await focused('#search'));
+  await page.command('Input.insertText', { text: 'DEMO' });
+  await until("document.querySelectorAll('#guest-results tbody tr').length === 1", 'guest search');
+  await page.evaluate("document.activeElement.setSelectionRange(1, 3); document.querySelector('[data-act=refresh]').click()");
+  await until("state.data.page === 'guests' && !pendingRefresh", 'refresh while searching');
+  assert.deepEqual(await page.evaluate('[document.activeElement.id, document.activeElement.selectionStart, document.activeElement.selectionEnd]'),
+    ['search', 1, 3]);
+  await press('Escape');
+  await until("!document.getElementById('search').value && document.querySelectorAll('#guest-results tbody tr').length === 2", 'clear search');
+  await tabTo('[data-sort=vmid]');
+  await press('Enter');
+  console.log('Verified chart inspection, sorting, Ctrl+F, selection across refresh and Escape in the packaged window.');
   await tabTo(guest);
   await press('Enter');
   await until("document.querySelector('#dialog [data-cmd=reboot]')", 'the guest card');
@@ -121,10 +156,29 @@ async function checkGuestDialogs(page, until, denyConsole) {
   await press('Enter');
   assert.ok(await focused('[data-act=new-container]'), 'Return focus to Create container');
 
+  await tabTo('.nav[data-nav=backups]');
+  await press('Enter');
+  await until("document.querySelector('[data-backup]')", 'backup coverage');
+  await tabTo('[data-filter=missing]');
+  await press('Enter');
+  assert.equal(await page.evaluate("document.querySelectorAll('[data-backup]').length"), 0,
+    'No visible storage cannot establish that an archive is missing');
+  await tabTo('[data-filter=unavailable]');
+  await press('Enter');
+  assert.equal(await page.evaluate("document.querySelector('[data-backup]')?.dataset.backup"), 'qemu/104');
+
   await tabTo('.nav[data-nav=tasks]');
   await press('Enter');
   await until("document.querySelector('button[data-task]')", 'a task in the log');
   await accessibleName(page, '#page table', 'table', 'Recent tasks');
+  await tabTo('[data-filter=error]');
+  await press('Enter');
+  assert.ok(await page.evaluate("document.querySelector('#page .empty')?.textContent.includes('No results')"));
+  await tabTo('[data-act=reset-list]');
+  await press('Enter');
+  assert.ok(await focused('#search'), 'Reset returns focus to the search field');
+  assert.ok(await page.evaluate("document.querySelector('.task-list tbody')?.textContent.includes('00:00:01')"));
+  console.log('Verified incomplete backup coverage, task result filters, reset and duration.');
   await tabTo('button[data-task]');
   await press('Enter');
   await until("document.querySelector('#operation-log')?.textContent === 'Started demo-guest'", 'packaged task log and its HTTPS output');

@@ -31,7 +31,7 @@ function openJournal(read) {
     i18n: { language: 'ru' }, tr: key => ru[key] || key,
     performance: { now: () => 0 }, setTimeout, clearTimeout,
   });
-  for (const script of ['../app/task-result.js', '../app/ui/task-log.js', '../app/ui/renderer.js']) {
+  for (const script of ['../app/task-result.js', '../app/ui/lists.js', '../app/ui/task-log.js', '../app/ui/renderer.js']) {
     vm.runInContext(readFileSync(require.resolve(script), 'utf8'), context);
   }
   const list = vm.runInContext(`(row) => {
@@ -61,7 +61,8 @@ for (const [exitstatus, state, journalText, title, iconType] of [
       journalReads++;
       return { status, log: [], more: false };
     });
-    assert.ok(journal.list({ ...task, status: exitstatus, starttime: 1, endtime: 2 }).includes(journalText));
+    const table = journal.list({ ...task, status: exitstatus, starttime: 1, endtime: 2 }).split('<tbody>')[1];
+    assert.ok(table.includes(journalText));
     await journal.open();
     assert.ok(journal.dialog.innerHTML.includes(journalText));
     if (exitstatus && state !== 'success') assert.ok(journal.dialog.innerHTML.includes(exitstatus));

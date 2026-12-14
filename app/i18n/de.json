@@ -1,4 +1,13 @@
 {
+  "Reset filters": "Filter zurücksetzen",
+  "All states": "Alle Zustände",
+  "Pinned only": "Nur angeheftete Gäste",
+  "Name, ID or tag": "Name, ID oder Tag",
+  "Hover or use the arrow keys": "Maus bewegen oder Pfeiltasten verwenden",
+  "No archive found": "Kein Archiv gefunden",
+  "Incomplete data": "Unvollständige Daten",
+  "Operation, ID or user": "Vorgang, ID oder Benutzer",
+  "Duration": "Dauer",
   "Copy diagnostics": "Diagnosedaten kopieren",
   "Diagnostics copied.": "Diagnosedaten kopiert.",
   "The console is available only for a running VM.": "Die Konsole ist nur für eine laufende VM verfügbar.",

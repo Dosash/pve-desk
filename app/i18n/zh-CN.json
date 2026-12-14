@@ -1,4 +1,13 @@
 {
+  "Reset filters": "重置筛选条件",
+  "All states": "全部状态",
+  "Pinned only": "仅已固定",
+  "Name, ID or tag": "名称、ID 或标签",
+  "Hover or use the arrow keys": "悬停或使用方向键查看",
+  "No archive found": "未找到备份",
+  "Incomplete data": "数据不完整",
+  "Operation, ID or user": "操作、ID 或用户",
+  "Duration": "持续时间",
   "Copy diagnostics": "复制诊断信息",
   "Diagnostics copied.": "已复制诊断信息。",
   "The console is available only for a running VM.": "仅可打开正在运行的虚拟机的控制台。",

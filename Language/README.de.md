@@ -11,7 +11,7 @@ PVE Desk ist ein unabhängiger Desktop-Client für Proxmox VE unter Windows x64.
 ## Installation
 
 1. Laden Sie das Windows-Installationsprogramm (`PVE-Desk-Setup-<Version>-x64.exe`) oder das portable ZIP-Archiv (`PVE-Desk-Portable-<Version>-x64.zip`) und `SHA256SUMS.txt` von der [Release-Seite](https://github.com/Dosash/pve-desk/releases/latest) herunter.
-2. Um den Download zu prüfen, führen Sie in PowerShell `Get-FileHash .\PVE-Desk-Setup-1.7.0-x64.exe -Algorithm SHA256` mit dem tatsächlichen Dateinamen aus. Vergleichen Sie die Prüfsumme mit dem Eintrag in `SHA256SUMS.txt`. Das Installationsprogramm für Version 1.7.0 ist nicht digital signiert.
+2. Um den Download zu prüfen, führen Sie in PowerShell `Get-FileHash .\PVE-Desk-Setup-1.8.0-x64.exe -Algorithm SHA256` mit dem tatsächlichen Dateinamen aus. Vergleichen Sie die Prüfsumme mit dem Eintrag in `SHA256SUMS.txt`. Das Installationsprogramm für Version 1.8.0 ist nicht digital signiert.
 3. Wählen Sie die Sprache im Installationsprogramm. Für die portable Version entpacken Sie das gesamte ZIP-Archiv in einen beschreibbaren Ordner und öffnen `PVE Desk.exe`. Wählen Sie beim ersten Start die Sprache. Das Profil liegt im Unterordner `data/` neben der Anwendung. Geben Sie beim ersten Start den Hostnamen oder die IP-Adresse Ihres Proxmox-VE-Knotens ein. Der Standardport ist 8006. Sie können auch einen Port angeben oder eine vollständige HTTPS-URL eingeben.
 4. Melden Sie sich mit Ihrem Proxmox-Konto an. Fehlt der Authentifizierungsrealm im Benutzernamen, ergänzt PVE Desk `@pam`. Wenn Ihr Konto TOTP verwendet, geben Sie nach dem Passwort den aktuellen Code aus Ihrer Authenticator-App ein. Für andere zweite Faktoren verwenden Sie die Proxmox-Weboberfläche.
 
@@ -21,11 +21,19 @@ PVE Desk ist ein unabhängiger Desktop-Client für Proxmox VE unter Windows x64.
 
 ## Übersicht über Knoten und Gäste
 
-Die Übersicht zeigt die Kennzahlen des Knotens, die CPU- und RAM-Auslastung der letzten Stunde, die Belegung der Datenspeicher und angeheftete Gäste. Mit dem Stern neben einer VM oder einem Container heften Sie den Gast an. Solange auf dem ausgewählten Knoten kein Gast angeheftet ist, sehen Sie die ersten fünf Gäste. In einem Cluster wechseln Sie den Knoten in der Kopfzeile und bleiben in der aktuellen Ansicht. Die meisten Ansichten, die geöffneten Gastdetails und das Protokoll einer laufenden Aufgabe werden im Sekundentakt aktualisiert. Die Ansicht **Sicherungen** wird einmal pro Minute aktualisiert. Die Einstellungen werden beim Öffnen oder auf Wunsch manuell aktualisiert. Wenn Sie das Fenster im Infobereich ausblenden, pausieren die Abfragen für die Seite und den geöffneten Dialog. Beim erneuten Öffnen werden die Daten sofort aktualisiert. Mit **Aktualisieren** können Sie die Daten sofort neu laden. Eine neue Abfrage beginnt, sobald die vorherige abgeschlossen ist. Zwischen den Aktualisierungen aus dem Proxmox-Archiv ergänzt der Client das Diagramm um aktuelle Messwerte. Bei einem Verbindungsabbruch versucht er es erneut. Sobald der Knoten wieder erreichbar ist, gilt wieder das normale Abfrageintervall.
+Die Übersicht zeigt die Kennzahlen des Knotens, die Speicherbelegung und angeheftete Gäste. Mit dem Stern heften Sie einen Gast an. Ohne angeheftete Gäste sehen Sie die ersten fünf. In einem Cluster wechseln Sie den Knoten in der Kopfzeile und bleiben in der aktuellen Ansicht.
 
-Unter **VMs und Container** finden Sie alle Gäste. Suchen Sie nach Name oder ID und öffnen Sie einen Gast, um ihn zu starten, geordnet herunterzufahren oder neu zu starten. Nach der Bestätigung öffnet sich das Aufgabenprotokoll. **In Proxmox öffnen** öffnet den Gast im Standardbrowser.
+Bewegen Sie den Mauszeiger über das Diagramm der letzten Stunde, um Uhrzeit, CPU- und RAM-Auslastung abzulesen. Mit `Tab` wählen Sie das Diagramm aus, mit den Pfeiltasten wechseln Sie den Messwert. `Pos1` und `Ende` springen zum ersten und letzten Wert. Aktuelle Messwerte ergänzen die Daten aus dem Proxmox-Archiv.
 
-Unter **Sicherungen** finden Sie für jede VM und jeden LXC-Container auf dem ausgewählten Knoten das letzte verfügbare Archiv und das Ergebnis des letzten Sicherungsversuchs. Die Tabelle weist auf nicht lesbare Speicher hin und verlinkt verfügbare Aufgabenprotokolle. Bei einer laufenden QEMU-VM öffnet **Konsole** die grafische noVNC-Konsole in einem eigenen Fenster. Dafür benötigt Ihr Konto die Berechtigung `VM.Console` für diese VM.
+Die meisten Ansichten, Gastdetails und Protokolle laufender Aufgaben werden sekündlich aktualisiert, die Sicherungsliste jede Minute und Einstellungen beim Öffnen oder manuell. **Aktualisieren** fordert sofort neue Daten an. Jede Abfrage wartet auf die vorherige. Im Infobereich pausieren die Abfragen für Seite und Dialog. Beim erneuten Öffnen werden beide sofort aktualisiert. Nach Verbindungsabbrüchen versucht der Client es erneut, bis er wieder im gewohnten Takt abfragen kann.
+
+In den Listen für Gäste, Sicherungen und Aufgaben gelangen Sie mit `Strg+F` zum Suchfeld. `Esc` leert es.
+
+- Unter **VMs und Container** suchen Sie nach Name, ID oder Tag, filtern nach Status oder zeigen nur angeheftete Gäste an. Ein Klick auf die Spaltenüberschrift sortiert nach Name, ID, CPU-Auslastung oder belegtem Arbeitsspeicher.
+- Unter **Sicherungen** sehen Sie für jeden Gast das letzte verfügbare Archiv und den letzten Sicherungsversuch. Filtern Sie nach Fehlern und öffnen Sie das jeweilige Protokoll. Für fehlende Archive und unvollständige Daten gibt es eigene Filter.
+- Im **Aufgabenprotokoll** sehen Sie die Dauer, suchen nach Vorgang, ID oder Benutzer und filtern nach Ergebnis. Wenn Sie beim Ausfüllen eines Formulars auf eine Benachrichtigung klicken, öffnet sich das Protokoll nach dem Schließen des Dialogs.
+
+In den Gastdetails starten Sie den Gast, fahren ihn geordnet herunter oder starten ihn neu. Nach Bestätigung erscheint das Protokoll. **In Proxmox öffnen** öffnet den Gast im Standardbrowser. Bei laufenden QEMU-VMs startet **Konsole** noVNC in einem eigenen Fenster. Dafür benötigen Sie `VM.Console` für die VM.
 
 ### VMs und Container
 

@@ -1,4 +1,13 @@
 {
+  "Reset filters": "Сбросить фильтры",
+  "All states": "Все состояния",
+  "Pinned only": "Только закреплённые",
+  "Name, ID or tag": "Имя, ID или тег",
+  "Hover or use the arrow keys": "Наведите курсор или используйте стрелки",
+  "No archive found": "Копия не найдена",
+  "Incomplete data": "Неполные данные",
+  "Operation, ID or user": "Операция, ID или пользователь",
+  "Duration": "Длительность",
   "Copy diagnostics": "Скопировать диагностику",
   "Diagnostics copied.": "Диагностика скопирована.",
   "The console is available only for a running VM.": "Консоль доступна только для работающей ВМ.",

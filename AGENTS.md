@@ -20,6 +20,7 @@
 | Задача | С чего начать |
 | --- | --- |
 | Обзор узла, ВМ, хранилища, задачи | `app/ui/renderer.js` — состояние, страницы, действия и опрос в `refresh()`. В `app/proxmox.cjs` функция `snapshot()` собирает данные для выбранной страницы. |
+| Поиск, фильтры и сортировка | `app/ui/lists.js` — общие элементы списков и таблица гостей. Условия отбора копий задаёт `backupPage()` в renderer, задач — `taskPage()` в `app/ui/task-log.js`. Проверки — `test/lists.test.cjs`. |
 | Журнал задачи и уведомления | `app/ui/task-log.js` — вывод журнала операции. `app/task-result.js` определяет исход, `app/task-notifications.cjs` следит за задачей и открывает её журнал по щелчку на уведомлении. Проверки — `test/task-notifications.test.cjs` и `test/tray-session.test.cjs`. |
 | Адреса серверов, вход, доверие сертификату | `app/ui/connections.js` — список серверов. Форма входа — `loginView()` в renderer. `app/main.cjs` ведёт сеанс, `app/preferences.cjs` хранит настройки, `app/proxmox.cjs` выполняет HTTPS-запросы и проверяет сертификат. |
 | Бэкап ВМ | `latestVmBackup()` в `app/proxmox.cjs` ищет доступный архив. `latestBackupAttempt()` в `app/backup-attempt.cjs` определяет результат попытки по задачам vzdump. Отображение — `showGuest()` в renderer, тесты — `test/backup.test.cjs`. |

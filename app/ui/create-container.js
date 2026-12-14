@@ -92,8 +92,8 @@ async function showCreateContainer(node, preferredTemplate) {
       const task = await call('createContainer', node, input);
       fields.password.value = '';
       if (!current()) return;
-      state.filter = 'lxc';
-      state.query = '';
+      delete state.lists.guests;
+      listState('guests').filter = 'lxc';
       paint();
       void refresh();
       await taskDetail(task.node, task.upid, { label: tr('Back to containers'), run: closeDialog });

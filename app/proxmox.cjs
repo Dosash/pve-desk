@@ -254,39 +254,43 @@ async function latestVmBackup(session, guest, signal) {
 }
 
 const caches = new WeakMap();
-async function cachedRead(session, path, ttl, signal) {
-  let cache = caches.get(session);
-  if (!cache) {
-    cache = new Map();
-    caches.set(session, cache);
-  }
-  const previous = cache.get(path);
-  if (previous && Date.now() < previous.expires) return previous.data;
-  const data = await read(path, session, signal);
-  signal?.throwIfAborted();
-  cache.set(path, { data, expires: Date.now() + ttl });
-  return data;
-}
+const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const isList = value => Array.isArray(value) && value.every(isRecord);
+const isGuestList = value => isList(value) && value.every(({ vmid }) =>
+  Number.isSafeInteger(vmid) || (typeof vmid === 'string' && /^\d+$/.test(vmid)));
+const isStorageList = value => isList(value) && value.every(row => typeof row.storage === 'string' && row.storage);
 
 async function snapshot(session, selectedNode, page = 'overview', signal) {
-  const resources = await read('/cluster/resources', session, signal);
-  signal?.throwIfAborted();
+  if (!caches.has(session)) caches.set(session, new Map());
+  const cache = caches.get(session);
+  // Validate before caching so the next poll can repair an incomplete response.
+  async function field(path, valid, ttl = 0) {
+    const previous = cache.get(path);
+    if (previous && Date.now() < previous.expires) return previous.data;
+    const data = await read(path, session, signal);
+    signal?.throwIfAborted();
+    if (!valid(data)) throw new Error(tr('The server returned an unexpected response.'));
+    if (ttl) cache.set(path, { data, expires: Date.now() + ttl });
+    return data;
+  }
+
+  const resources = await field('/cluster/resources', isList);
   const nodes = resources.filter((r) => r.type === 'node');
   const node =
     nodes.find((r) => r.node === selectedNode) || nodes.find((r) => r.status === 'online') || nodes[0];
   if (!node) throw new Error(tr('No nodes are available in the resource list.'));
   const base = nodePath(node.node);
-  const fields = { version: cachedRead(session, '/version', 60000, signal) };
+  const fields = { version: field('/version', isRecord, 60000) };
   if (page === 'overview') {
-    fields.status = read(base + '/status', session, signal);
-    fields.history = cachedRead(session, base + '/rrddata?timeframe=hour&cf=AVERAGE', 60000, signal);
+    fields.status = field(base + '/status', isRecord);
+    fields.history = field(base + '/rrddata?timeframe=hour&cf=AVERAGE', isList, 60000);
   }
   if (page === 'guests' || page === 'overview') {
-    fields.lxc = read(base + '/lxc', session, signal);
-    fields.qemu = read(base + '/qemu', session, signal);
+    fields.lxc = field(base + '/lxc', isGuestList);
+    fields.qemu = field(base + '/qemu', isGuestList);
   }
-  if (page === 'storage' || page === 'overview') fields.storage = read(base + '/storage', session, signal);
-  if (page === 'tasks') fields.tasks = read(base + '/tasks?limit=100&source=all', session, signal);
+  if (page === 'storage' || page === 'overview') fields.storage = field(base + '/storage', isStorageList);
+  if (page === 'tasks') fields.tasks = field(base + '/tasks?limit=100&source=all', isList);
 
   const keys = Object.keys(fields);
   const results = await Promise.allSettled(Object.values(fields));
@@ -314,7 +318,7 @@ async function snapshot(session, selectedNode, page = 'overview', signal) {
           type,
           storage: row.storage,
           plugintype: row.type,
-          status: row.active ? 'available' : 'offline',
+          status: Number(row.active) === 1 ? 'available' : 'offline',
           disk: row.used,
           maxdisk: row.total,
         };

@@ -11,7 +11,7 @@ PVE Desk es un cliente de escritorio independiente para Proxmox VE en Windows x6
 ## Instalación
 
 1. Descarga el instalador de Windows (`PVE-Desk-Setup-<versión>-x64.exe`) o el ZIP portátil (`PVE-Desk-Portable-<versión>-x64.zip`) y el archivo `SHA256SUMS.txt` desde la [última versión](https://github.com/Dosash/pve-desk/releases/latest).
-2. Para verificar la descarga, ejecuta `Get-FileHash .\PVE-Desk-Setup-1.7.0-x64.exe -Algorithm SHA256` en PowerShell con el nombre del archivo que has descargado. Compara el resultado con la entrada correspondiente en `SHA256SUMS.txt`. El instalador de la versión 1.7.0 se distribuye sin firma digital.
+2. Para verificar la descarga, ejecuta `Get-FileHash .\PVE-Desk-Setup-1.8.0-x64.exe -Algorithm SHA256` en PowerShell con el nombre del archivo que has descargado. Compara el resultado con la entrada correspondiente en `SHA256SUMS.txt`. El instalador de la versión 1.8.0 se distribuye sin firma digital.
 3. Elige el idioma en el instalador. Para usar la versión portátil, extrae todo el ZIP en una carpeta con permiso de escritura y abre `PVE Desk.exe`. Elige tu idioma en el primer inicio. El perfil se guarda junto al ejecutable, en la carpeta `data/`. Al abrir la aplicación por primera vez, introduce el nombre de host o la dirección IP de tu nodo Proxmox VE. El puerto predeterminado es el 8006. También puedes indicar un puerto o introducir una URL HTTPS completa.
 4. Inicia sesión con tu cuenta de Proxmox. Si omites el dominio de autenticación, PVE Desk añade `@pam` al nombre de usuario. Si tu cuenta usa TOTP, introduce el código actual de tu aplicación de autenticación cuando se te solicite. Para otros segundos factores, utiliza la interfaz web de Proxmox.
 
@@ -21,11 +21,19 @@ Para actualizar, abre la nueva versión desde **Actualización** y compara el SH
 
 ## Resumen del nodo y de los sistemas invitados
 
-El resumen muestra las métricas del nodo, el uso de CPU y RAM durante la última hora, la ocupación del almacenamiento y los invitados fijados. Pulsa la estrella junto a una VM o un contenedor para fijarlo. Si aún no has fijado ninguno en el nodo seleccionado, verás los primeros cinco invitados. En un clúster, el selector de la cabecera permite cambiar de nodo y seguir en la misma vista. La mayoría de las vistas, los detalles del invitado que tengas abiertos y el registro de una tarea en curso se actualizan cada segundo. **Copias de seguridad** se actualiza una vez por minuto. Los ajustes se actualizan al abrirlos o de forma manual. Al ocultar la ventana en la bandeja del sistema, se detienen las consultas de la página y del diálogo abierto. Los datos se actualizan en cuanto vuelves a abrir la ventana. Pulsa **Actualizar** para consultar los datos en el momento. Cada consulta espera a que termine la anterior. Entre las actualizaciones del historial de Proxmox, el gráfico incorpora las mediciones más recientes. Si se pierde la conexión, la aplicación reintenta las consultas y vuelve al intervalo habitual cuando el nodo responde.
+El resumen muestra las métricas del nodo, el uso del almacenamiento y los invitados fijados. Pulsa la estrella para fijar un invitado. Si no has fijado ninguno, verás los cinco primeros. En un clúster puedes cambiar de nodo desde la cabecera sin salir de la vista actual.
 
-En **Máquinas virtuales y contenedores** puedes ver todos los invitados. Busca por nombre o ID y abre la ficha de un invitado para iniciarlo, apagarlo de forma ordenada o reiniciarlo. Al confirmar la acción, se abre el registro de la tarea. **Abrir en Proxmox** abre el invitado en tu navegador predeterminado.
+Pasa el puntero por el gráfico de la última hora para ver la hora de cada medición y el uso de CPU y RAM. Con `Tab` seleccionas el gráfico, con las flechas recorres las mediciones y con `Inicio` y `Fin` saltas a la primera y a la última. Las mediciones en tiempo real completan el historial de Proxmox entre actualizaciones.
 
-En **Copias de seguridad** puedes ver el último archivo disponible y el resultado del último intento para cada VM y contenedor LXC del nodo seleccionado. La tabla indica si hay almacenamiento inaccesible y permite abrir el registro de la tarea cuando está disponible. En la ficha de una VM QEMU en ejecución, **Consola** abre su consola gráfica noVNC en otra ventana con tu sesión actual. Tu cuenta necesita el permiso `VM.Console` para esa VM.
+La mayoría de las vistas, las fichas abiertas y los registros de tareas en curso se actualizan cada segundo, la lista de copias cada minuto y los ajustes al abrirlos o manualmente. **Actualizar** solicita datos al instante. Cada consulta espera a que termine la anterior. Al ocultar la ventana en la bandeja del sistema, se pausan las consultas de la página y del diálogo. Ambas se reanudan al abrirla. Si se pierde la conexión, la aplicación reintenta las consultas hasta recuperar el ritmo habitual.
+
+En las listas de invitados, copias y tareas, `Ctrl+F` lleva al campo de búsqueda y `Esc` lo vacía.
+
+- En **Máquinas virtuales y contenedores**, busca por nombre, ID o etiqueta, filtra por estado o muestra solo los invitados fijados. Pulsa el encabezado para ordenar por nombre, ID, uso de CPU o cantidad de RAM utilizada.
+- En **Copias de seguridad** verás el último archivo disponible y el último intento de cada invitado. Filtra los intentos fallidos y abre su registro. Hay filtros separados para **Sin copias visibles** y **Datos incompletos**.
+- En **Registro de tareas** puedes consultar la duración, buscar por operación, ID o usuario y filtrar por resultado. Si pulsas una notificación mientras rellenas un formulario, el registro se abrirá al cerrar el diálogo.
+
+Desde la ficha del invitado puedes iniciarlo, apagarlo de forma ordenada o reiniciarlo. Al confirmar, se abre el registro. **Abrir en Proxmox** abre el invitado en tu navegador predeterminado. En una VM QEMU en ejecución, **Consola** abre noVNC en otra ventana con tu sesión actual. Necesitas el permiso `VM.Console` para esa VM.
 
 ### Máquinas virtuales y contenedores
 
